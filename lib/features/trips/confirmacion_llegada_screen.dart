@@ -163,7 +163,7 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
       body: Stack(
         children: [
           // Mapa Enfocado en el Punto de Encuentro
-          if (SupabaseService().isBeta)
+          if (SupabaseService().usesGoogleMaps)
             Positioned.fill(
                 right: MapBottomPanel.sideInsetOf(context),
                 child: GooglePilotMap(

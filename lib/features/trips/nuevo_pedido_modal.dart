@@ -45,7 +45,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
   List<LatLng> _tripRoute = const [];
   bool _loadingPreview = true;
   List<String?>? _pinAddresses;
-  bool get _resolvePins => SupabaseService().isBeta;
+  bool get _resolvePins => SupabaseService().usesGoogleMaps;
 
   LatLng get _pickup => LatLng(
         widget.trip!.pickupLat,
@@ -136,7 +136,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
 
   Widget _buildRoutePreview() {
     final driver = widget.driverPosition;
-    if (SupabaseService().isBeta) {
+    if (SupabaseService().usesGoogleMaps) {
       return Column(children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(20),

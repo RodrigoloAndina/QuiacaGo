@@ -28,6 +28,8 @@ class SupabaseService {
   String get appKey => _appKey;
   int get buildNumber => _buildNumber;
   bool get isBeta => _isBeta;
+  static const useNativeGoogleMaps = bool.fromEnvironment('NATIVE_GOOGLE_MAPS');
+  bool get usesGoogleMaps => _isBeta || useNativeGoogleMaps;
 
   Future<void> initialize({String appType = 'unknown'}) async {
     final package = await PackageInfo.fromPlatform();

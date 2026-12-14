@@ -13,6 +13,18 @@ if (localPropertiesFile.exists()) {
 }
 
 def signingProperties = new Properties()
+def mapsProperties = new Properties()
+def mapsFile = rootProject.file('maps.properties')
+if (mapsFile.exists()) {
+    mapsFile.withInputStream { mapsProperties.load(it) }
+}
+def mapsAndroidKey = System.getenv('GOOGLE_MAPS_ANDROID_KEY') ?: mapsProperties.getProperty('GOOGLE_MAPS_ANDROID_KEY', '')
+def useNativeMaps = (project.findProperty('dart-defines') ?: '').split(',').any { encoded ->
+    encoded && new String(encoded.decodeBase64(), 'UTF-8') == 'NATIVE_GOOGLE_MAPS=true'
+}
+if (useNativeMaps && !mapsAndroidKey.trim()) {
+    throw new GradleException('Falta GOOGLE_MAPS_ANDROID_KEY para activar el mapa nativo.')
+}
 def signingFile = rootProject.file('key.properties')
 if (signingFile.exists()) {
     signingFile.withInputStream { signingProperties.load(it) }
@@ -50,6 +62,7 @@ android {
         targetSdkVersion 35
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
+        manifestPlaceholders['mapsAndroidKey'] = mapsAndroidKey
     }
 
     signingConfigs {

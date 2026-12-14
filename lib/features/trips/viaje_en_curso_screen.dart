@@ -61,7 +61,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
       destinoReal = LatLng(posGps.latitude + 0.005, posGps.longitude + 0.005);
     }
 
-    final googleMaps = SupabaseService().isBeta;
+    final googleMaps = SupabaseService().usesGoogleMaps;
     final puntos = googleMaps
         ? <LatLng>[]
         : await RoutingService.getRoutePoints(posGps, destinoReal);
@@ -163,7 +163,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
       body: Stack(
         children: [
           // MAPA DE NAVEGACIÓN OSRM ALINEADO 100% SOBRE EL ASFALTO
-          if (SupabaseService().isBeta)
+          if (SupabaseService().usesGoogleMaps)
             Positioned.fill(
                 right: MapBottomPanel.sideInsetOf(context),
                 child: GooglePilotMap(

@@ -22,6 +22,7 @@ import '../../services/supabase_service.dart';
 import '../trips/cancellation_dialog.dart';
 import 'buscar_direccion_screen.dart';
 import 'campo_direccion_sugerida.dart';
+import 'perfil_chofer_viaje_screen.dart';
 
 enum EstadoPasajero {
   inicio,
@@ -90,7 +91,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   String get _destinationAddress => _destinoCtrl.text.trim().isEmpty
       ? AddressSearchService.destinationPinLabel
       : _destinoCtrl.text.trim();
-  bool get _googleMaps => SupabaseService().isBeta;
+  bool get _googleMaps => SupabaseService().usesGoogleMaps;
+  bool get _showGoogleRoute =>
+      !_isPanelMinimized &&
+      (_estado == EstadoPasajero.buscandoTaxi || _viajeActual != null);
 
   @override
   void initState() {
@@ -895,7 +899,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                   : 0,
               key: ValueKey(_isPanelMinimized
                   ? (_selectingPickup ? 'pickup-pin' : 'destination-pin')
-                  : 'trip-map-${_estado.name}'),
+                  : 'trip-map'),
               child: GooglePilotMap(
                 points: _isPanelMinimized
                     ? [_selectingPickup ? _pasajeroPos : _destinoPos]
@@ -908,9 +912,18 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                         if (_destinationConfirmed || _viajeActual != null)
                           _destinoPos,
                       ],
-                showRoute: !_isPanelMinimized &&
-                    (_estado == EstadoPasajero.buscandoTaxi ||
-                        _viajeActual != null),
+                showRoute: _showGoogleRoute,
+                routePoints:
+                    _showGoogleRoute ? [_pasajeroPos, _destinoPos] : null,
+                labels: _isPanelMinimized
+                    ? const []
+                    : [
+                        if (_conductorPosRealtime != null) 'C',
+                        if (_estado != EstadoPasajero.enViaje ||
+                            _conductorPosRealtime == null)
+                          'R',
+                        if (_destinationConfirmed || _viajeActual != null) 'D',
+                      ],
                 selectAtCenter: _isPanelMinimized,
                 cameraRevision: _mapCameraRevision,
                 onPointChanged: _isPanelMinimized
@@ -1152,11 +1165,50 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
           // Panel inferior
           Positioned.fill(
             child: MapBottomPanel(
-              child: _buildPanel(precio, descTarifa),
+              child: _panelConPerfil(precio, descTarifa),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _panelConPerfil(double precio, String descTarifa) {
+    final trip = _viajeActual;
+    final panel = _buildPanel(precio, descTarifa);
+    if (trip == null ||
+        trip.driverId?.isNotEmpty != true ||
+        !const {
+          'accepted',
+          'arrived',
+          'in_progress',
+          'awaiting_finish_code',
+          'payment_pending',
+          'completed',
+        }.contains(trip.status)) {
+      return panel;
+    }
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        panel,
+        Material(
+          color: Colors.white,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: OutlinedButton.icon(
+              icon: const Icon(Icons.person_outline),
+              label: const Text('Ver perfil del chofer'),
+              onPressed: () => Navigator.of(context).push<void>(
+                MaterialPageRoute(
+                  builder: (_) => PerfilChoferViajeScreen(tripId: trip.id),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -1757,6 +1809,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
                     labelText: 'Comentario opcional',
+                    helperText:
+                        'Puede aparecer sin tu nombre en el perfil. Evitá datos personales.',
+                    helperMaxLines: 2,
                     hintText: 'Contanos qué salió bien o qué podemos mejorar',
                     prefixIcon: Icon(Icons.chat_bubble_outline),
                   ),

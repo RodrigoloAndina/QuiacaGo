@@ -88,7 +88,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
           LatLng(posGps.latitude + 0.003, posGps.longitude + 0.003);
     }
 
-    final googleMaps = SupabaseService().isBeta;
+    final googleMaps = SupabaseService().usesGoogleMaps;
     final puntosCalculados = googleMaps
         ? <LatLng>[]
         : await RoutingService.getRoutePoints(posGps, pasajeroPosReal);
@@ -211,7 +211,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
       body: Stack(
         children: [
           // MAPA DE NAVEGACIÓN OSRM POR CALLES
-          if (SupabaseService().isBeta)
+          if (SupabaseService().usesGoogleMaps)
             Positioned.fill(
                 right: MapBottomPanel.sideInsetOf(context),
                 child: GooglePilotMap(
@@ -363,7 +363,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       ],
                     ),
                   ),
-                  if (!SupabaseService().isBeta)
+                  if (!SupabaseService().usesGoogleMaps)
                     Builder(
                       builder: (context) {
                         final distM = const Distance()

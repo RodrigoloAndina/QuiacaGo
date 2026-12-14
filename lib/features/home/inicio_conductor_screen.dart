@@ -191,14 +191,15 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
     final posIncial = await LocationService.getCurrentLocation();
     if (mounted) {
       setState(() => _conductorPos = posIncial);
-      if (!SupabaseService().isBeta) _mapController.move(posIncial, 16.0);
+      if (!SupabaseService().usesGoogleMaps)
+        _mapController.move(posIncial, 16.0);
     }
 
     _locationSubscription =
         LocationService.getRealtimeLocationStream().listen((nuevaPos) {
       if (mounted) {
         setState(() => _conductorPos = nuevaPos);
-        if (!SupabaseService().isBeta) {
+        if (!SupabaseService().usesGoogleMaps) {
           _mapController.move(nuevaPos, _mapController.camera.zoom);
         }
       }
@@ -390,7 +391,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
       body: Stack(
         children: [
           // MAPA
-          if (SupabaseService().isBeta)
+          if (SupabaseService().usesGoogleMaps)
             Positioned.fill(
                 right: MapBottomPanel.sideInsetOf(context),
                 child: GooglePilotMap(

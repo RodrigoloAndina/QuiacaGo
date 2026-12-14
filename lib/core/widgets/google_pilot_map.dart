@@ -1,17 +1,20 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../services/supabase_service.dart';
+import 'native_google_map.dart';
 
 class GooglePilotMap extends StatefulWidget {
   const GooglePilotMap({
     super.key,
     this.placeId,
     this.points = const [],
+    this.routePoints,
     this.onPointChanged,
     this.selectAtCenter = false,
     this.showRoute = true,
@@ -21,6 +24,7 @@ class GooglePilotMap extends StatefulWidget {
 
   final String? placeId;
   final List<LatLng> points;
+  final List<LatLng>? routePoints;
   final ValueChanged<LatLng>? onPointChanged;
   final bool selectAtCenter;
   final bool showRoute;
@@ -32,13 +36,20 @@ class GooglePilotMap extends StatefulWidget {
 }
 
 class _GooglePilotMapState extends State<GooglePilotMap> {
+  bool get _native =>
+      SupabaseService.useNativeGoogleMaps &&
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.android;
+
   WebViewController? _controller;
   Timer? _timeout;
   bool _ready = false;
   bool _failed = false;
   bool _routeLoaded = false;
+  int _routeRevision = 0;
 
-  List<Map<String, double>> _encodePoints() => widget.points
+  List<Map<String, double>> _encodePoints([List<LatLng>? points]) => (points ??
+          widget.points)
       .map(
           (point) => {'latitude': point.latitude, 'longitude': point.longitude})
       .toList();
@@ -60,6 +71,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
   @override
   void initState() {
     super.initState();
+    if (_native) return;
     _timeout = Timer(const Duration(seconds: 14), _showFailure);
     _load();
   }
@@ -67,20 +79,28 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
   @override
   void didUpdateWidget(covariant GooglePilotMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_native) return;
     final recenter = oldWidget.cameraRevision != widget.cameraRevision;
+    final routeChanged = oldWidget.showRoute != widget.showRoute ||
+        !listEquals(oldWidget.routePoints, widget.routePoints);
+    if (routeChanged) {
+      _routeRevision++;
+      _routeLoaded = false;
+    }
     if (_ready &&
         widget.placeId == null &&
         (recenter ||
-            oldWidget.showRoute != widget.showRoute ||
+            routeChanged ||
             (!widget.selectAtCenter &&
                 (oldWidget.points.length != widget.points.length ||
                     Iterable<int>.generate(widget.points.length).any(
                         (i) => oldWidget.points[i] != widget.points[i]))))) {
-      _updatePoints(recenter: recenter);
+      _updatePoints(recenter: recenter, clearRoute: routeChanged);
     }
   }
 
-  Future<void> _updatePoints({bool recenter = false}) async {
+  Future<void> _updatePoints(
+      {bool recenter = false, bool clearRoute = false}) async {
     if (widget.placeId != null || _controller == null) return;
     final points = _encodePoints();
     final payload = jsonEncode({
@@ -90,10 +110,15 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
     });
     try {
       await _controller!.runJavaScript('window.updatePilotPoints($payload)');
-      if (!_routeLoaded && widget.showRoute && points.length >= 2) {
+      if (clearRoute) {
+        await _controller!.runJavaScript('window.updatePilotPaths([])');
+      }
+      final routePoints = _encodePoints(widget.routePoints);
+      if (!_routeLoaded && widget.showRoute && routePoints.length >= 2) {
+        final revision = _routeRevision;
         _routeLoaded = true;
-        final paths = await _getPaths(points);
-        if (mounted && paths.isNotEmpty) {
+        final paths = await _getPaths(routePoints);
+        if (mounted && revision == _routeRevision && paths.isNotEmpty) {
           await _controller!
               .runJavaScript('window.updatePilotPaths(${jsonEncode(paths)})');
         }
@@ -107,14 +132,18 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
     try {
       final client = SupabaseService().client;
       final points = _encodePoints();
+      final routePoints = _encodePoints(widget.routePoints);
+      final revision = _routeRevision;
+      final requestedRoute = widget.showRoute && routePoints.length >= 2;
       final configFuture = client.functions
           .invoke('pilot-trip-route', body: {'operation': 'browser_config'});
-      final routeFuture = _getPaths(points);
+      final routeFuture = _getPaths(routePoints);
       final results = await Future.wait([configFuture, routeFuture]);
       if (!mounted || _failed) return;
       final config = (results[0] as dynamic).data as Map<String, dynamic>;
-      final paths = results[1] as List<dynamic>;
-      _routeLoaded = points.length >= 2 && widget.showRoute;
+      final paths =
+          revision == _routeRevision ? results[1] as List<dynamic> : [];
+      _routeLoaded = revision == _routeRevision && requestedRoute;
       final data = {
         'key': config['browserKey'] as String,
         'placeId': widget.placeId,
@@ -200,6 +229,18 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
 
   @override
   Widget build(BuildContext context) {
+    if (_native) {
+      return NativeGoogleMap(
+        points: widget.points,
+        routePoints: widget.routePoints,
+        labels: widget.labels,
+        selectAtCenter: widget.selectAtCenter,
+        showRoute: widget.showRoute,
+        cameraRevision: widget.cameraRevision,
+        placeId: widget.placeId,
+        onPointChanged: widget.onPointChanged,
+      );
+    }
     if (_failed) {
       return Center(
         child: TextButton.icon(
@@ -290,9 +331,10 @@ window.startPilot = async function () {
       };
       let lines = [];
       window.updatePilotPaths = async paths => {
+        lines.forEach(line => line.setMap(null));
+        lines = [];
         if (!paths.length) return;
         const {encoding} = await google.maps.importLibrary('geometry');
-        lines.forEach(line => line.setMap(null));
         lines = paths.map((encoded, i) => {
           const path = encoding.decodePath(encoded);
           return new google.maps.Polyline({map, path, strokeColor:i === 0 && points.length === 3

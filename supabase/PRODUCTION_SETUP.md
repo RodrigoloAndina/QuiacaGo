@@ -22,6 +22,7 @@ orden:
 16. `restore_runtime_permissions.sql`
 17. `restore_driver_document_permissions.sql`
 18. `verify_v1_backend.sql`
+19. `trip_driver_profile.sql`
 
 Además del SQL, desplegar `functions/delete-account` siguiendo su README.
 Los controles SQL no comprueban que una Edge Function esté desplegada.
@@ -41,6 +42,20 @@ Ambas funciones validan la sesión con Supabase Auth. Los viajes de la beta
 guardan el punto confirmado y una descripción genérica. Las direcciones se
 resuelven al mostrar el pin, a partir de sus coordenadas. La selección manual
 sigue disponible si el buscador no devuelve coincidencias.
+
+### Mapa nativo de Android
+
+En Google Cloud, habilitar **Maps SDK for Android** en un proyecto con
+facturación. Crear una clave limitada a esa API y a los pares de paquete y
+huella SHA-1 de firma. Los paquetes beta son `com.quiacago.pasajero.beta` y
+`com.quiacago.conductor.beta`. Las compilaciones de Play usan los paquetes sin
+`.beta` y la huella del certificado de firma de Google Play.
+
+Guardar `GOOGLE_MAPS_ANDROID_KEY=...` en `android/maps.properties` (ignorado
+por Git), o usar la variable de entorno del mismo nombre. Compilar con
+`--dart-define=NATIVE_GOOGLE_MAPS=true`. Las betas sin esa opción mantienen el
+mapa web. La clave del servidor sigue en Supabase y debe tener acceso a
+Places API (New), Geocoding API v4 y Routes API.
 
 El último archivo es de solo lectura. Todas sus filas deben devolver `OK`.
 

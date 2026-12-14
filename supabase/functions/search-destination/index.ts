@@ -31,6 +31,22 @@ Deno.serve(async (request) => {
     }
 
     const body = await request.json().catch(() => null);
+    if (body?.operation === 'place_position') {
+      const id = body.placeId;
+      if (typeof id !== 'string' || id.length > 300 || !/^[a-zA-Z0-9_-]+$/.test(id)) {
+        return Response.json({ error: 'invalid_place' }, { status: 400 });
+      }
+      if (!googleKey) return Response.json({ error: 'search_unavailable' }, { status: 503 });
+      const place = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(id)}`, {
+        headers: { 'X-Goog-Api-Key': googleKey, 'X-Goog-FieldMask': 'location' },
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!place.ok) {
+        return Response.json({ error: 'search_unavailable' }, { status: place.status === 429 ? 429 : 502 });
+      }
+      const {location} = await place.json();
+      return Response.json({ location }, { headers: { 'Cache-Control': 'no-store' } });
+    }
     if (body?.operation === 'reverse') {
       if (!googleKey) return Response.json({ error: 'search_unavailable' }, { status: 503 });
       const points = body.points;

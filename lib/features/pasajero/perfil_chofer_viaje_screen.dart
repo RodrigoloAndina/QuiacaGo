@@ -1,0 +1,124 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/responsive_form_body.dart';
+import '../../services/supabase_service.dart';
+
+class PerfilChoferViajeScreen extends StatefulWidget {
+  const PerfilChoferViajeScreen({super.key, required this.tripId});
+
+  final String tripId;
+
+  @override
+  State<PerfilChoferViajeScreen> createState() =>
+      _PerfilChoferViajeScreenState();
+}
+
+class _PerfilChoferViajeScreenState extends State<PerfilChoferViajeScreen> {
+  late Future<Map<String, dynamic>?> _profile = _load();
+
+  Future<Map<String, dynamic>?> _load() async {
+    final response = await SupabaseService().client.rpc(
+      'get_trip_driver_profile',
+      params: {'p_trip_id': widget.tripId},
+    ).timeout(const Duration(seconds: 12));
+    return response == null ? null : Map<String, dynamic>.from(response as Map);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: const Text('Perfil del chofer')),
+        body: ResponsiveFormBody(
+          child: FutureBuilder<Map<String, dynamic>?>(
+            future: _profile,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(
+                    child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('No pudimos cargar el perfil del chofer.'),
+                    TextButton(
+                      onPressed: () => setState(() => _profile = _load()),
+                      child: const Text('Reintentar'),
+                    ),
+                  ],
+                ));
+              }
+              final profile = snapshot.data;
+              if (profile == null) {
+                return const Center(
+                    child: Text('Este perfil no está disponible.'));
+              }
+              return _DriverProfileDetails(profile: profile);
+            },
+          ),
+        ),
+      );
+}
+
+class _DriverProfileDetails extends StatelessWidget {
+  const _DriverProfileDetails({required this.profile});
+
+  final Map<String, dynamic> profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = profile['name'] as String? ?? 'Chofer';
+    final vehicle = profile['vehicle'] as String?;
+    final plate = profile['plate'] as String?;
+    final taxiNumber = profile['taxi_number'] as String?;
+    final average = profile['average_rating'] as num?;
+    final count = profile['rating_count'] as int? ?? 0;
+    final comments = (profile['comments'] as List).cast<Map<String, dynamic>>();
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const CircleAvatar(child: Icon(Icons.person_outline)),
+                const SizedBox(height: 8),
+                Text(name, style: Theme.of(context).textTheme.headlineSmall),
+                if (vehicle != null && vehicle.isNotEmpty) Text(vehicle),
+                if (plate != null) Text('Patente $plate'),
+                if (taxiNumber != null) Text('Móvil $taxiNumber'),
+                const Divider(),
+                Row(children: [
+                  const Icon(Icons.star, size: 20, color: AppColors.primary),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(average == null
+                        ? 'Todavía sin valoraciones'
+                        : '${average.toStringAsFixed(1).replaceAll('.', ',')} de 5 · '
+                            '$count ${count == 1 ? 'valoración' : 'valoraciones'}'),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text('Comentarios recientes',
+            style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        if (comments.isEmpty)
+          const Text('Todavía no hay comentarios para mostrar.'),
+        for (final entry in comments)
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.format_quote),
+              title: Text(entry['comment'] as String),
+              subtitle: Text('${entry['rating']} de 5 estrellas'),
+            ),
+          ),
+      ],
+    );
+  }
+}

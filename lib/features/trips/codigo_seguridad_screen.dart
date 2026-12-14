@@ -123,7 +123,7 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
       body: Stack(
         children: [
           // Map
-          if (SupabaseService().isBeta)
+          if (SupabaseService().usesGoogleMaps)
             Positioned.fill(
                 right: MapBottomPanel.sideInsetOf(context),
                 child: GooglePilotMap(

@@ -1,0 +1,334 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:webview_flutter/webview_flutter.dart';
+
+import '../../services/supabase_service.dart';
+
+class GooglePilotMap extends StatefulWidget {
+  const GooglePilotMap({
+    super.key,
+    this.placeId,
+    this.points = const [],
+    this.onPointChanged,
+    this.selectAtCenter = false,
+    this.showRoute = true,
+    this.labels = const [],
+    this.cameraRevision = 0,
+  }) : assert(placeId != null || points.length > 0);
+
+  final String? placeId;
+  final List<LatLng> points;
+  final ValueChanged<LatLng>? onPointChanged;
+  final bool selectAtCenter;
+  final bool showRoute;
+  final List<String> labels;
+  final int cameraRevision;
+
+  @override
+  State<GooglePilotMap> createState() => _GooglePilotMapState();
+}
+
+class _GooglePilotMapState extends State<GooglePilotMap> {
+  WebViewController? _controller;
+  Timer? _timeout;
+  bool _ready = false;
+  bool _failed = false;
+  bool _routeLoaded = false;
+
+  List<Map<String, double>> _encodePoints() => widget.points
+      .map(
+          (point) => {'latitude': point.latitude, 'longitude': point.longitude})
+      .toList();
+
+  Future<List<dynamic>> _getPaths(List<Map<String, double>> points) async {
+    if (!widget.showRoute || points.length < 2) return [];
+    try {
+      final response = await SupabaseService().client.functions.invoke(
+        'pilot-trip-route',
+        body: {'points': points},
+      );
+      final legs = response.data['legs'] as List<dynamic>;
+      return legs.map((leg) => leg['polyline']['encodedPolyline']).toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _timeout = Timer(const Duration(seconds: 14), _showFailure);
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant GooglePilotMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final recenter = oldWidget.cameraRevision != widget.cameraRevision;
+    if (_ready &&
+        widget.placeId == null &&
+        (recenter ||
+            oldWidget.showRoute != widget.showRoute ||
+            (!widget.selectAtCenter &&
+                (oldWidget.points.length != widget.points.length ||
+                    Iterable<int>.generate(widget.points.length).any(
+                        (i) => oldWidget.points[i] != widget.points[i]))))) {
+      _updatePoints(recenter: recenter);
+    }
+  }
+
+  Future<void> _updatePoints({bool recenter = false}) async {
+    if (widget.placeId != null || _controller == null) return;
+    final points = _encodePoints();
+    final payload = jsonEncode({
+      'points': points,
+      'labels': widget.labels,
+      'recenter': recenter,
+    });
+    try {
+      await _controller!.runJavaScript('window.updatePilotPoints($payload)');
+      if (!_routeLoaded && widget.showRoute && points.length >= 2) {
+        _routeLoaded = true;
+        final paths = await _getPaths(points);
+        if (mounted && paths.isNotEmpty) {
+          await _controller!
+              .runJavaScript('window.updatePilotPaths(${jsonEncode(paths)})');
+        }
+      }
+    } catch (_) {
+      // The web view may be closing when a background location update arrives.
+    }
+  }
+
+  Future<void> _load() async {
+    try {
+      final client = SupabaseService().client;
+      final points = _encodePoints();
+      final configFuture = client.functions
+          .invoke('pilot-trip-route', body: {'operation': 'browser_config'});
+      final routeFuture = _getPaths(points);
+      final results = await Future.wait([configFuture, routeFuture]);
+      if (!mounted || _failed) return;
+      final config = (results[0] as dynamic).data as Map<String, dynamic>;
+      final paths = results[1] as List<dynamic>;
+      _routeLoaded = points.length >= 2 && widget.showRoute;
+      final data = {
+        'key': config['browserKey'] as String,
+        'placeId': widget.placeId,
+        'points': points,
+        'paths': paths,
+        'selectAtCenter': widget.selectAtCenter,
+        'showRoute': widget.showRoute,
+        'labels': widget.labels,
+      };
+      final encoded = base64Encode(utf8.encode(jsonEncode(data)));
+      final origin = Uri.parse(SupabaseService.supabaseUrl).origin;
+      final controller = WebViewController();
+      await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      await controller.addJavaScriptChannel('PilotMap',
+          onMessageReceived: _message);
+      await controller.setNavigationDelegate(NavigationDelegate(
+        onNavigationRequest: (request) => request.isMainFrame &&
+                request.url != 'about:blank' &&
+                request.url != '$origin/quiacago-pilot'
+            ? NavigationDecision.prevent
+            : NavigationDecision.navigate,
+        onWebResourceError: (error) {
+          if (error.isForMainFrame == true) _showFailure();
+        },
+      ));
+      await controller.loadHtmlString(
+          _mapHtml.replaceFirst('%CONFIG%', encoded),
+          baseUrl: '$origin/quiacago-pilot');
+      if (mounted && !_failed) {
+        setState(() => _controller = controller);
+        if (_ready && !widget.selectAtCenter) _updatePoints();
+      }
+    } catch (_) {
+      _showFailure();
+    }
+  }
+
+  void _message(JavaScriptMessage event) {
+    if (!mounted || _failed) return;
+    final data = jsonDecode(event.message) as Map<String, dynamic>;
+    if (data['type'] == 'error') {
+      _showFailure();
+    } else if (data['type'] == 'ready') {
+      _timeout?.cancel();
+      setState(() => _ready = true);
+      if (!widget.selectAtCenter) _updatePoints();
+    } else if (data['type'] == 'point') {
+      final lat = data['lat'];
+      final lng = data['lng'];
+      if (lat is num &&
+          lng is num &&
+          lat >= -90 &&
+          lat <= 90 &&
+          lng >= -180 &&
+          lng <= 180) {
+        widget.onPointChanged?.call(LatLng(lat.toDouble(), lng.toDouble()));
+      }
+    }
+  }
+
+  void _showFailure() {
+    if (!mounted || _failed) return;
+    _timeout?.cancel();
+    setState(() => _failed = true);
+  }
+
+  void _retry() {
+    setState(() {
+      _controller = null;
+      _failed = false;
+      _ready = false;
+      _routeLoaded = false;
+    });
+    _timeout = Timer(const Duration(seconds: 14), _showFailure);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _timeout?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) {
+      return Center(
+        child: TextButton.icon(
+          onPressed: _retry,
+          icon: const Icon(Icons.refresh),
+          label: const Text('Reintentar Google Maps'),
+        ),
+      );
+    }
+    return Stack(fit: StackFit.expand, children: [
+      if (_controller != null) WebViewWidget(controller: _controller!),
+      if (!_ready) const Center(child: CircularProgressIndicator()),
+    ]);
+  }
+}
+
+const _mapHtml = '''
+<!doctype html>
+<html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+html,body,#map { height:100%; margin:0; }
+#notice { position:absolute; top:8px; left:8px; right:46px; width:fit-content;
+background:#fff; border-radius:6px; padding:6px; font:14px sans-serif; }
+#pin { position:absolute; top:50%; left:50%; transform:translate(-50%,-100%);
+pointer-events:none; width:30px; height:46px; }
+#pin::before { content:"■"; display:grid; place-items:center; width:30px; height:30px;
+color:white; font:14px sans-serif; background:#161616; border-radius:50%; }
+#pin::after { content:""; display:block; width:3px; height:16px; margin:auto; background:#161616; }
+</style>
+<div id="map"></div><div id="pin" hidden></div><div id="notice" hidden>Ruta no disponible</div>
+<script>
+const config = JSON.parse(atob('%CONFIG%'));
+function send(type, extra = {}) {
+  PilotMap.postMessage(JSON.stringify({ type, ...extra }));
+}
+window.gm_authFailure = () => send('error');
+window.startPilot = async function () {
+  try {
+    const {Map} = await google.maps.importLibrary('maps');
+    const options = {mapTypeControl:false, streetViewControl:false,
+      fullscreenControl:false, gestureHandling:'greedy'};
+    let publishPoint;
+    let map;
+    if (config.placeId) {
+      const {Place} = await google.maps.importLibrary('places');
+      const place = new Place({id: config.placeId});
+      await place.fetchFields({fields:['location']});
+      if (!place.location) throw Error('missing location');
+      map = new Map(document.getElementById('map'), {
+        ...options, center:place.location, zoom:17
+      });
+      const marker = new google.maps.Marker({
+        map, position:place.location, draggable:true, title:'Punto seleccionado'
+      });
+      publishPoint = point => send('point', point.toJSON());
+      marker.addListener('dragend', event => publishPoint(event.latLng));
+      map.addListener('click', event => {
+        marker.setPosition(event.latLng);
+        publishPoint(event.latLng);
+      });
+      publishPoint = publishPoint.bind(null, place.location);
+    } else {
+      const points = config.points.map((p) => ({lat:p.latitude, lng:p.longitude}));
+      map = new Map(document.getElementById('map'), {...options, center:points[0], zoom:15});
+      let markers = [];
+      window.updatePilotPoints = ({points: updated, labels, recenter}) => {
+        const coordinates = updated.map(p => ({lat:p.latitude, lng:p.longitude}));
+        if (config.selectAtCenter) {
+          if (recenter) map.panTo(coordinates[0]);
+          return;
+        }
+        const addedStop = markers.length === 1 && coordinates.length > 1;
+        const names = labels?.length ? labels :
+          coordinates.length === 3 ? ['C','R','D'] : ['R','D'];
+        coordinates.forEach((point, i) => {
+          if (!markers[i]) markers[i] = new google.maps.Marker({map});
+          markers[i].setPosition(point);
+          markers[i].setLabel(names[i] || '');
+        });
+        markers.splice(coordinates.length).forEach(marker => marker.setMap(null));
+        if (recenter) map.panTo(coordinates[0]);
+        else if (addedStop) {
+          const bounds = new google.maps.LatLngBounds();
+          coordinates.forEach(point => bounds.extend(point));
+          map.fitBounds(bounds, 28);
+        }
+      };
+      let lines = [];
+      window.updatePilotPaths = async paths => {
+        if (!paths.length) return;
+        const {encoding} = await google.maps.importLibrary('geometry');
+        lines.forEach(line => line.setMap(null));
+        lines = paths.map((encoded, i) => {
+          const path = encoding.decodePath(encoded);
+          return new google.maps.Polyline({map, path, strokeColor:i === 0 && points.length === 3
+            ? '#2563eb' : '#047857', strokeWeight:5});
+        });
+        document.getElementById('notice').hidden = true;
+      };
+      if (config.selectAtCenter) {
+        document.getElementById('pin').hidden = false;
+        map.addListener('click', event => map.panTo(event.latLng));
+        map.addListener('idle', () => send('point', map.getCenter().toJSON()));
+      } else {
+        window.updatePilotPoints({points:config.points, labels:config.labels, recenter:false});
+        if (config.showRoute && points.length >= 2 && !config.paths.length) {
+          document.getElementById('notice').hidden = false;
+        }
+        await window.updatePilotPaths(config.paths);
+        if (points.length > 1) {
+          const bounds = new google.maps.LatLngBounds();
+          points.forEach(point => bounds.extend(point));
+          lines.forEach(line => line.getPath().forEach(point => bounds.extend(point)));
+          map.fitBounds(bounds, 28);
+        }
+      }
+    }
+    google.maps.event.addListenerOnce(map, 'idle', () => {
+      send('ready');
+      if (publishPoint) publishPoint();
+    });
+  } catch (_) { send('error'); }
+};
+const script = document.createElement('script');
+script.src = 'https://maps.googleapis.com/maps/api/js?key=' +
+  encodeURIComponent(config.key) + '&loading=async&callback=startPilot&language=es&region=AR';
+script.async = true;
+script.onerror = () => send('error');
+document.head.append(script);
+</script>
+''';

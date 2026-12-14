@@ -26,6 +26,22 @@ orden:
 Además del SQL, desplegar `functions/delete-account` siguiendo su README.
 Los controles SQL no comprueban que una Edge Function esté desplegada.
 
+Las APK beta usan Google Maps para buscar y confirmar puntos y previsualizar
+rutas en Jujuy. En **Edge Functions → Secrets** se configuran dos claves
+distintas. `GOOGLE_MAPS_API_KEY` se usa en el servidor para Places,
+Geocoding v4 y Routes. `GOOGLE_MAPS_BROWSER_KEY` se usa en el mapa web de las
+betas. Con la CLI autenticada, desde la raíz del proyecto en Windows:
+
+```powershell
+npx.cmd --yes supabase functions deploy search-destination --remote=xxqumxhdpjtjdcnnjmdm --no-verify-jwt
+npx.cmd --yes supabase functions deploy pilot-trip-route --remote=xxqumxhdpjtjdcnnjmdm --no-verify-jwt
+```
+
+Ambas funciones validan la sesión con Supabase Auth. Los viajes de la beta
+guardan el punto confirmado y una descripción genérica. Las direcciones se
+resuelven al mostrar el pin, a partir de sus coordenadas. La selección manual
+sigue disponible si el buscador no devuelve coincidencias.
+
 El último archivo es de solo lectura. Todas sus filas deben devolver `OK`.
 
 `operations_and_privacy.sql` debe ejecutarse después de `production_hardening.sql`

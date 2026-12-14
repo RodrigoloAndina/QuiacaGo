@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import '../../core/widgets/responsive_form_body.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -406,7 +407,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
               fontSize: 18),
         ),
       ),
-      body: SafeArea(
+      body: ResponsiveFormBody(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Form(

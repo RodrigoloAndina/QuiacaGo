@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/widgets/responsive_form_body.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_colors.dart';
@@ -182,7 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
+      body: ResponsiveFormBody(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(

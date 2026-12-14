@@ -6,11 +6,14 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/location_service.dart';
 import '../../services/routing_service.dart';
+import '../../services/address_search_service.dart';
 
 import '../../services/current_trip_session.dart';
 import '../../services/trip_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/map_bottom_panel.dart';
+import '../../core/widgets/google_pilot_map.dart';
+import '../../services/supabase_service.dart';
 import 'cancellation_dialog.dart';
 
 class TaxiAsignadoScreen extends StatefulWidget {
@@ -29,6 +32,11 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
   StreamSubscription<TripModel>? _tripSub;
   bool _markingArrival = false;
   bool _cancellingTrip = false;
+  String? _pinAddress;
+  String get _pickupAddress =>
+      _pinAddress ??
+      CurrentTripSession().currentTrip?.pickupAddress ??
+      AddressSearchService.pickupPinLabel;
   final MapController _mapController = MapController();
 
   @override
@@ -80,8 +88,10 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
           LatLng(posGps.latitude + 0.003, posGps.longitude + 0.003);
     }
 
-    final puntosCalculados =
-        await RoutingService.getRoutePoints(posGps, pasajeroPosReal);
+    final googleMaps = SupabaseService().isBeta;
+    final puntosCalculados = googleMaps
+        ? <LatLng>[]
+        : await RoutingService.getRoutePoints(posGps, pasajeroPosReal);
 
     if (mounted) {
       setState(() {
@@ -90,8 +100,17 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
         _rutaPuntos = puntosCalculados;
         _isLoadingRoute = false;
       });
-      _enfocarRuta(posGps, pasajeroPosReal);
+      if (!googleMaps) _enfocarRuta(posGps, pasajeroPosReal);
+      if (googleMaps &&
+          trip?.pickupAddress == AddressSearchService.pickupPinLabel) {
+        unawaited(_resolvePickup(pasajeroPosReal));
+      }
     }
+  }
+
+  Future<void> _resolvePickup(LatLng point) async {
+    final address = (await AddressSearchService.reverse([point])).single;
+    if (mounted && address != null) setState(() => _pinAddress = address);
   }
 
   void _enfocarRuta(LatLng inicio, LatLng fin) {
@@ -132,7 +151,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
     final phone =
         (trip?.passengerPhone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
     final message =
-        'Hola ${trip?.passengerName ?? 'pasajero'}, soy tu conductor de QuiacaGo. Estoy en camino a ${trip?.pickupAddress ?? 'tu ubicación'}.';
+        'Hola ${trip?.passengerName ?? 'pasajero'}, soy tu conductor de QuiacaGo. Estoy en camino a $_pickupAddress.';
     final Uri url = Uri.https('wa.me', '/$phone', {'text': message});
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -192,87 +211,102 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
       body: Stack(
         children: [
           // MAPA DE NAVEGACIÓN OSRM POR CALLES
-          FlutterMap(
-            mapController: _mapController,
-            options: const MapOptions(
-              initialCenter:
-                  LatLng(AppConstants.laQuiacaLat, AppConstants.laQuiacaLng),
-              initialZoom: 16.0,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
+          if (SupabaseService().isBeta)
+            Positioned.fill(
+                right: MapBottomPanel.sideInsetOf(context),
+                child: GooglePilotMap(
+                  points: [
+                    if (_conductorPos.latitude != 0)
+                      _conductorPos
+                    else
+                      const LatLng(
+                          AppConstants.laQuiacaLat, AppConstants.laQuiacaLng),
+                    if (_pasajeroPos.latitude != 0) _pasajeroPos,
+                  ],
+                  labels: const ['C', 'R'],
+                ))
+          else
+            FlutterMap(
+              mapController: _mapController,
+              options: const MapOptions(
+                initialCenter:
+                    LatLng(AppConstants.laQuiacaLat, AppConstants.laQuiacaLng),
+                initialZoom: 16.0,
               ),
-              const RichAttributionWidget(attributions: [
-                TextSourceAttribution('© OpenStreetMap contributors'),
-              ]),
-              // Línea de Ruta Neón OSRM alineada 100% sobre el asfalto de las calles
-              if (_rutaPuntos.isNotEmpty)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: _rutaPuntos,
-                      strokeWidth: 6.5,
-                      color: const Color(0xFF0052FF),
-                      strokeCap: StrokeCap.round,
-                      strokeJoin: StrokeJoin.round,
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
+                ),
+                const RichAttributionWidget(attributions: [
+                  TextSourceAttribution('© OpenStreetMap contributors'),
+                ]),
+                // Línea de Ruta Neón OSRM alineada 100% sobre el asfalto de las calles
+                if (_rutaPuntos.isNotEmpty)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: _rutaPuntos,
+                        strokeWidth: 6.5,
+                        color: const Color(0xFF0052FF),
+                        strokeCap: StrokeCap.round,
+                        strokeJoin: StrokeJoin.round,
+                      ),
+                    ],
+                  ),
+                // Marcadores de Ubicación GPS Real del Vehículo y Pasajero
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _conductorPos,
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00327D),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                            child: Icon(Icons.directions_car_filled,
+                                color: Colors.white, size: 24)),
+                      ),
+                    ),
+                    Marker(
+                      point: _pasajeroPos,
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF10B981),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                            child: Icon(Icons.person_pin_circle,
+                                color: Colors.white, size: 26)),
+                      ),
                     ),
                   ],
                 ),
-              // Marcadores de Ubicación GPS Real del Vehículo y Pasajero
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: _conductorPos,
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF00327D),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Center(
-                          child: Icon(Icons.directions_car_filled,
-                              color: Colors.white, size: 24)),
-                    ),
-                  ),
-                  Marker(
-                    point: _pasajeroPos,
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Center(
-                          child: Icon(Icons.person_pin_circle,
-                              color: Colors.white, size: 26)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+              ],
+            ),
 
-          // BARRA SUPERIOR UBER / DIDI CON ESTADO OSRM
+          // Resumen del viaje hacia la recogida.
           Positioned(
             top: 44,
             left: 16,
@@ -298,7 +332,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       color: const Color(0xFF2563EB),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.turn_right,
+                    child: const Icon(Icons.my_location,
                         color: Colors.white, size: 28),
                   ),
                   const SizedBox(width: 14),
@@ -309,7 +343,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                         Text(
                           _isLoadingRoute
                               ? 'Calculando ruta GPS...'
-                              : 'En 150m gira a la derecha',
+                              : 'Hacia la recogida',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -317,9 +351,11 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Text(
-                          'por Calle Balcarce hacia 9 de Julio',
-                          style: TextStyle(
+                        Text(
+                          _pickupAddress,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
                             color: Color(0xFF94A3B8),
                             fontSize: 13,
                           ),
@@ -327,40 +363,42 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       ],
                     ),
                   ),
-                  Builder(
-                    builder: (context) {
-                      final distM = const Distance()
-                          .as(LengthUnit.Meter, _conductorPos, _pasajeroPos);
-                      final distStr = distM < 1000
-                          ? '${distM.round()} m'
-                          : '${(distM / 1000).toStringAsFixed(1)} km';
-                      final minStr = '${(distM / 400).ceil().clamp(1, 60)} min';
-                      return Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF1E293B),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          children: [
-                            Text(
-                              minStr,
-                              style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13),
-                            ),
-                            Text(
-                              distStr,
-                              style: const TextStyle(
-                                  color: Color(0xFF94A3B8), fontSize: 10),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
+                  if (!SupabaseService().isBeta)
+                    Builder(
+                      builder: (context) {
+                        final distM = const Distance()
+                            .as(LengthUnit.Meter, _conductorPos, _pasajeroPos);
+                        final distStr = distM < 1000
+                            ? '${distM.round()} m'
+                            : '${(distM / 1000).toStringAsFixed(1)} km';
+                        final minStr =
+                            '${(distM / 400).ceil().clamp(1, 60)} min';
+                        return Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1E293B),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Column(
+                            children: [
+                              Text(
+                                minStr,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13),
+                              ),
+                              Text(
+                                distStr,
+                                style: const TextStyle(
+                                    color: Color(0xFF94A3B8), fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                 ],
               ),
             ),
@@ -502,15 +540,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                                     color: Color(0xFF94A3B8)),
                               ),
                               Text(
-                                CurrentTripSession()
-                                            .currentTrip
-                                            ?.pickupAddress
-                                            .isNotEmpty ==
-                                        true
-                                    ? CurrentTripSession()
-                                        .currentTrip!
-                                        .pickupAddress
-                                    : 'Ubicación GPS del Pasajero',
+                                _pickupAddress,
                                 style: const TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.bold,

@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/map_bottom_panel.dart';
+import '../../core/widgets/google_pilot_map.dart';
 import '../../core/constants/app_constants.dart';
 import '../../services/location_service.dart';
 import '../../services/trip_service.dart';
@@ -190,14 +191,16 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
     final posIncial = await LocationService.getCurrentLocation();
     if (mounted) {
       setState(() => _conductorPos = posIncial);
-      _mapController.move(posIncial, 16.0);
+      if (!SupabaseService().isBeta) _mapController.move(posIncial, 16.0);
     }
 
     _locationSubscription =
         LocationService.getRealtimeLocationStream().listen((nuevaPos) {
       if (mounted) {
         setState(() => _conductorPos = nuevaPos);
-        _mapController.move(nuevaPos, _mapController.camera.zoom);
+        if (!SupabaseService().isBeta) {
+          _mapController.move(nuevaPos, _mapController.camera.zoom);
+        }
       }
     });
   }
@@ -387,45 +390,54 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
       body: Stack(
         children: [
           // MAPA
-          FlutterMap(
-            mapController: _mapController,
-            options:
-                MapOptions(initialCenter: _conductorPos, initialZoom: 16.0),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.quiacago.conductor',
-              ),
-              const RichAttributionWidget(attributions: [
-                TextSourceAttribution('© OpenStreetMap contributors'),
-              ]),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: _conductorPos,
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4))
-                        ],
+          if (SupabaseService().isBeta)
+            Positioned.fill(
+                right: MapBottomPanel.sideInsetOf(context),
+                child: GooglePilotMap(
+                  points: [_conductorPos],
+                  labels: const ['C'],
+                  showRoute: false,
+                ))
+          else
+            FlutterMap(
+              mapController: _mapController,
+              options:
+                  MapOptions(initialCenter: _conductorPos, initialZoom: 16.0),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.quiacago.conductor',
+                ),
+                const RichAttributionWidget(attributions: [
+                  TextSourceAttribution('© OpenStreetMap contributors'),
+                ]),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _conductorPos,
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.25),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4))
+                          ],
+                        ),
+                        child: const Center(
+                            child: Icon(Icons.directions_car,
+                                color: Colors.white, size: 24)),
                       ),
-                      child: const Center(
-                          child: Icon(Icons.directions_car,
-                              color: Colors.white, size: 24)),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                  ],
+                ),
+              ],
+            ),
 
           // BOTTOM SHEET
           Positioned.fill(

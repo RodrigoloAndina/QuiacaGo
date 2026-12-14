@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -5,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/location_service.dart';
 import '../../services/routing_service.dart';
+import '../../services/address_search_service.dart';
 
 import '../../services/current_trip_session.dart';
 import '../../services/trip_service.dart';
@@ -12,6 +15,8 @@ import '../../services/offline_sync_service.dart';
 import '../../services/tariff_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/widgets/map_bottom_panel.dart';
+import '../../core/widgets/google_pilot_map.dart';
+import '../../services/supabase_service.dart';
 
 class ViajeEnCursoScreen extends StatefulWidget {
   const ViajeEnCursoScreen({super.key});
@@ -26,15 +31,24 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
   List<LatLng> _rutaPuntos = [];
   bool _isLoadingRoute = true;
   bool _finishing = false;
+  String? _pinAddress;
+  String get _destinationAddress =>
+      _pinAddress ??
+      CurrentTripSession().currentTrip?.destinationAddress ??
+      AddressSearchService.destinationPinLabel;
   final MapController _mapController = MapController();
+  StreamSubscription<LatLng>? _locationSub;
 
   @override
   void initState() {
     super.initState();
-    _cargarRutaRealOSRM();
+    _cargarUbicaciones();
+    _locationSub = LocationService.getRealtimeLocationStream().listen((point) {
+      if (mounted) setState(() => _conductorPos = point);
+    });
   }
 
-  Future<void> _cargarRutaRealOSRM() async {
+  Future<void> _cargarUbicaciones() async {
     final trip = CurrentTripSession().currentTrip;
     final posGps = await LocationService.getCurrentLocation();
 
@@ -47,7 +61,10 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
       destinoReal = LatLng(posGps.latitude + 0.005, posGps.longitude + 0.005);
     }
 
-    final puntos = await RoutingService.getRoutePoints(posGps, destinoReal);
+    final googleMaps = SupabaseService().isBeta;
+    final puntos = googleMaps
+        ? <LatLng>[]
+        : await RoutingService.getRoutePoints(posGps, destinoReal);
 
     if (mounted) {
       setState(() {
@@ -56,8 +73,18 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
         _rutaPuntos = puntos;
         _isLoadingRoute = false;
       });
-      _enfocarRuta(posGps, destinoReal);
+      if (!googleMaps) _enfocarRuta(posGps, destinoReal);
+      if (googleMaps &&
+          trip?.destinationAddress ==
+              AddressSearchService.destinationPinLabel) {
+        unawaited(_resolveDestination(destinoReal));
+      }
     }
+  }
+
+  Future<void> _resolveDestination(LatLng point) async {
+    final address = (await AddressSearchService.reverse([point])).single;
+    if (mounted && address != null) setState(() => _pinAddress = address);
   }
 
   void _enfocarRuta(LatLng inicio, LatLng fin) {
@@ -79,6 +106,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
 
   @override
   void dispose() {
+    _locationSub?.cancel();
     _mapController.dispose();
     super.dispose();
   }
@@ -97,7 +125,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
         (trip?.passengerPhone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
     final Uri url = Uri.https('wa.me', '/$phone', {
       'text':
-          'Hola ${trip?.passengerName ?? 'pasajero'}, estamos llegando a ${trip?.destinationAddress ?? 'tu destino'}.',
+          'Hola ${trip?.passengerName ?? 'pasajero'}, estamos llegando a $_destinationAddress.',
     });
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -135,83 +163,98 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
       body: Stack(
         children: [
           // MAPA DE NAVEGACIÓN OSRM ALINEADO 100% SOBRE EL ASFALTO
-          FlutterMap(
-            mapController: _mapController,
-            options: const MapOptions(
-              initialCenter:
-                  LatLng(AppConstants.laQuiacaLat, AppConstants.laQuiacaLng),
-              initialZoom: 16.0,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
+          if (SupabaseService().isBeta)
+            Positioned.fill(
+                right: MapBottomPanel.sideInsetOf(context),
+                child: GooglePilotMap(
+                  points: [
+                    if (_conductorPos.latitude != 0)
+                      _conductorPos
+                    else
+                      const LatLng(
+                          AppConstants.laQuiacaLat, AppConstants.laQuiacaLng),
+                    if (_destinoPos.latitude != 0) _destinoPos,
+                  ],
+                  labels: const ['C', 'D'],
+                ))
+          else
+            FlutterMap(
+              mapController: _mapController,
+              options: const MapOptions(
+                initialCenter:
+                    LatLng(AppConstants.laQuiacaLat, AppConstants.laQuiacaLng),
+                initialZoom: 16.0,
               ),
-              const RichAttributionWidget(attributions: [
-                TextSourceAttribution('© OpenStreetMap contributors'),
-              ]),
-              if (_rutaPuntos.isNotEmpty)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: _rutaPuntos,
-                      strokeWidth: 6.5,
-                      color: const Color(0xFF0052FF),
-                      strokeCap: StrokeCap.round,
-                      strokeJoin: StrokeJoin.round,
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
+                ),
+                const RichAttributionWidget(attributions: [
+                  TextSourceAttribution('© OpenStreetMap contributors'),
+                ]),
+                if (_rutaPuntos.isNotEmpty)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: _rutaPuntos,
+                        strokeWidth: 6.5,
+                        color: const Color(0xFF0052FF),
+                        strokeCap: StrokeCap.round,
+                        strokeJoin: StrokeJoin.round,
+                      ),
+                    ],
+                  ),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _conductorPos,
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF00327D),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                            child: Icon(Icons.navigation,
+                                color: Colors.white, size: 24)),
+                      ),
+                    ),
+                    Marker(
+                      point: _destinoPos,
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEF4444),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              blurRadius: 10,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                            child: Icon(Icons.location_on,
+                                color: Colors.white, size: 26)),
+                      ),
                     ),
                   ],
                 ),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: _conductorPos,
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF00327D),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Center(
-                          child: Icon(Icons.navigation,
-                              color: Colors.white, size: 24)),
-                    ),
-                  ),
-                  Marker(
-                    point: _destinoPos,
-                    width: 44,
-                    height: 44,
-                    alignment: Alignment.center,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEF4444),
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.3),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: const Center(
-                          child: Icon(Icons.location_on,
-                              color: Colors.white, size: 26)),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+              ],
+            ),
 
           // BARRA SUPERIOR SLATE DARK
           Positioned(
@@ -239,7 +282,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                       color: const Color(0xFF2563EB),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.turn_left,
+                    child: const Icon(Icons.location_on_outlined,
                         color: Colors.white, size: 28),
                   ),
                   const SizedBox(width: 14),
@@ -250,7 +293,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                         Text(
                           _isLoadingRoute
                               ? 'Calculando ruta por calles...'
-                              : 'En 200m gira a la izquierda',
+                              : 'Hacia el destino',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 16,
@@ -259,38 +302,13 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          CurrentTripSession()
-                                  .currentTrip
-                                  ?.destinationAddress ??
-                              'Destino indicado por el pasajero',
+                          _destinationAddress,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Color(0xFF94A3B8),
                             fontSize: 13,
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1E293B),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Column(
-                      children: [
-                        Text(
-                          '6 min',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 13),
-                        ),
-                        Text(
-                          '2.1 km',
-                          style:
-                              TextStyle(color: Color(0xFF94A3B8), fontSize: 10),
                         ),
                       ],
                     ),
@@ -348,10 +366,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                CurrentTripSession()
-                                        .currentTrip
-                                        ?.destinationAddress ??
-                                    'Destino indicado por el pasajero',
+                                _destinationAddress,
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(

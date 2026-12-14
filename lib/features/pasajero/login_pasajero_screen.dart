@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/widgets/responsive_form_body.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_colors.dart';
@@ -125,7 +126,7 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
+      body: ResponsiveFormBody(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Column(
@@ -244,8 +245,18 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
                             borderRadius: BorderRadius.circular(14)),
                       ),
                     ),
-                    Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => context.push('/recuperar-password'), child: const Text('Olvidé mi contraseña'))),
-                    TextButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LegalScreen())), icon: const Icon(Icons.policy_outlined), label: const Text('Condiciones y privacidad')),
+                    Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                            onPressed: () =>
+                                context.push('/recuperar-password'),
+                            child: const Text('Olvidé mi contraseña'))),
+                    TextButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => const LegalScreen())),
+                        icon: const Icon(Icons.policy_outlined),
+                        label: const Text('Condiciones y privacidad')),
                     const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,

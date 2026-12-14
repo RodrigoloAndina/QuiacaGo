@@ -53,4 +53,27 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('en una ventana apaisada el panel deja libre el lado del mapa',
+      (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 430));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    const panelContent = Key('panel-content');
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: Stack(children: [
+          Positioned.fill(
+            child:
+                MapBottomPanel(child: SizedBox(key: panelContent, height: 220)),
+          ),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final rect = tester.getRect(find.byKey(panelContent));
+    expect(rect.width, MapBottomPanel.widePanelWidth);
+    expect(rect.right, 1000);
+    expect(rect.left, greaterThan(500));
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -6,6 +6,8 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/map_bottom_panel.dart';
+import '../../core/widgets/google_pilot_map.dart';
+import '../../services/supabase_service.dart';
 
 import '../../services/current_trip_session.dart';
 import '../../services/location_service.dart';
@@ -161,42 +163,55 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
       body: Stack(
         children: [
           // Mapa Enfocado en el Punto de Encuentro
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: _lugarEncuentro.latitude == 0
-                  ? const LatLng(-22.1024, -65.5998)
-                  : _lugarEncuentro,
-              initialZoom: 17.5,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
+          if (SupabaseService().isBeta)
+            Positioned.fill(
+                right: MapBottomPanel.sideInsetOf(context),
+                child: GooglePilotMap(
+                  points: [
+                    _lugarEncuentro.latitude == 0
+                        ? const LatLng(-22.1024, -65.5998)
+                        : _lugarEncuentro
+                  ],
+                  labels: const ['R'],
+                  showRoute: false,
+                ))
+          else
+            FlutterMap(
+              options: MapOptions(
+                initialCenter: _lugarEncuentro.latitude == 0
+                    ? const LatLng(-22.1024, -65.5998)
+                    : _lugarEncuentro,
+                initialZoom: 17.5,
               ),
-              const RichAttributionWidget(attributions: [
-                TextSourceAttribution('© OpenStreetMap contributors'),
-              ]),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: _lugarEncuentro,
-                    child: Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(color: Colors.black26, blurRadius: 10)
-                        ],
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
+                ),
+                const RichAttributionWidget(attributions: [
+                  TextSourceAttribution('© OpenStreetMap contributors'),
+                ]),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _lugarEncuentro,
+                      child: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          color: AppColors.primary,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(color: Colors.black26, blurRadius: 10)
+                          ],
+                        ),
+                        child: const Icon(Icons.directions_car,
+                            color: Colors.white, size: 30),
                       ),
-                      child: const Icon(Icons.directions_car,
-                          color: Colors.white, size: 30),
                     ),
-                  ),
-                ],
-              ),
-            ],
-          ),
+                  ],
+                ),
+              ],
+            ),
 
           // Sheet Inferior de Notificación al Pasajero
           Positioned.fill(

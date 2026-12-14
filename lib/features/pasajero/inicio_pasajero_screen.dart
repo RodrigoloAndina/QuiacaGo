@@ -5,6 +5,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/map_bottom_panel.dart';
+import '../../core/widgets/google_pilot_map.dart';
 import '../../core/constants/app_constants.dart';
 import '../../services/location_service.dart';
 import '../../services/tariff_service.dart';
@@ -16,7 +17,11 @@ import '../../services/offline_sync_service.dart';
 import '../../services/current_trip_session.dart';
 import '../../services/passenger_background_service.dart';
 import '../../services/payment_dispute_service.dart';
+import '../../services/address_search_service.dart';
+import '../../services/supabase_service.dart';
 import '../trips/cancellation_dialog.dart';
+import 'buscar_direccion_screen.dart';
+import 'campo_direccion_sugerida.dart';
 
 enum EstadoPasajero {
   inicio,
@@ -52,10 +57,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   LatLng? _conductorPosRealtime;
   List<LatLng> _rutaViaje = [];
 
-  final TextEditingController _origenCtrl =
-      TextEditingController(text: 'Mi Ubicación Actual (GPS)');
-  final TextEditingController _destinoCtrl =
-      TextEditingController(text: 'Terminal de Ómnibus');
+  final TextEditingController _origenCtrl = TextEditingController();
+  final TextEditingController _destinoCtrl = TextEditingController();
   final MapController _mapController = MapController();
   StreamSubscription<LatLng>? _gpsSubscription;
   StreamSubscription<TripModel>? _tripStreamSub;
@@ -68,6 +71,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   bool _selectingPickup = false;
   bool _pickupConfirmed = false;
   bool _destinationConfirmed = false;
+  bool _editingAddress = false;
+  bool _manualMapReady = false;
+  int _mapCameraRevision = 0;
   bool _creatingTrip = false;
   bool _confirmingPayment = false;
   bool _cancellingTrip = false;
@@ -77,6 +83,14 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   final TextEditingController _ratingCommentCtrl = TextEditingController();
   int? _availableDrivers;
   Map<String, dynamic>? _openPaymentDispute;
+
+  String get _pickupAddress => _origenCtrl.text.trim().isEmpty
+      ? AddressSearchService.pickupPinLabel
+      : _origenCtrl.text.trim();
+  String get _destinationAddress => _destinoCtrl.text.trim().isEmpty
+      ? AddressSearchService.destinationPinLabel
+      : _destinoCtrl.text.trim();
+  bool get _googleMaps => SupabaseService().isBeta;
 
   @override
   void initState() {
@@ -135,6 +149,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     if (trip == null) return;
     setState(() {
       _viajeActual = trip;
+      _pasajeroPos = LatLng(trip.pickupLat, trip.pickupLng);
+      _destinoPos = LatLng(trip.destinationLat, trip.destinationLng);
+      _origenCtrl.text = trip.pickupAddress;
+      _destinoCtrl.text = trip.destinationAddress;
       _estado = switch (trip.status) {
         'accepted' => EstadoPasajero.taxiEnCamino,
         'arrived' => EstadoPasajero.taxiLlego,
@@ -169,19 +187,32 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       final distLat = (posGps.latitude - destinoDefecto.latitude).abs();
 
       setState(() {
-        _pasajeroPos = posGps;
-        if (distLat > 0.5) {
+        if (!_pickupConfirmed &&
+            !_selectingPickup &&
+            _estado == EstadoPasajero.inicio) {
+          _pasajeroPos = posGps;
+          _mapCameraRevision++;
+        }
+        if (distLat > 0.5 && _destinoCtrl.text.isEmpty) {
           _destinoPos =
               LatLng(posGps.latitude + 0.005, posGps.longitude + 0.005);
-          _destinoCtrl.text = 'Destino Cercano';
         }
       });
-      _mapController.move(posGps, 16.2);
+      if (!_googleMaps &&
+          !_pickupConfirmed &&
+          !_isPanelMinimized &&
+          _estado == EstadoPasajero.inicio) {
+        _mapController.move(posGps, 16.2);
+      }
     }
     _gpsSubscription =
         LocationService.getRealtimeLocationStream().listen((pos) {
-      if (mounted && _estado == EstadoPasajero.inicio)
+      if (mounted &&
+          _estado == EstadoPasajero.inicio &&
+          !_pickupConfirmed &&
+          !_selectingPickup) {
         setState(() => _pasajeroPos = pos);
+      }
     });
   }
 
@@ -194,6 +225,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   }
 
   Future<void> _cargarRutaSimplificada(TripModel trip) async {
+    if (_googleMaps) return;
     if (trip.pickupLat == 0 ||
         trip.pickupLng == 0 ||
         trip.destinationLat == 0 ||
@@ -223,46 +255,177 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   }
 
   void _tocarPuntoEnMapa(LatLng punto) {
-    if (_estado != EstadoPasajero.inicio) return;
+    if (_estado != EstadoPasajero.inicio || !_isPanelMinimized) return;
     setState(() {
       if (_selectingPickup) {
         _pasajeroPos = punto;
-        _origenCtrl.text = 'Punto de recogida marcado en el mapa';
         _pickupConfirmed = false;
       } else {
         _destinoPos = punto;
-        _destinoCtrl.text = 'Destino marcado en el mapa';
         _destinationConfirmed = false;
       }
       _isPanelMinimized = true;
     });
+    _mapController.move(punto, _mapController.camera.zoom);
   }
 
   void _seleccionarEnMapa({required bool recogida}) {
+    FocusScope.of(context).unfocus();
     setState(() {
       _selectingPickup = recogida;
       _isPanelMinimized = true;
+      _manualMapReady = false;
     });
-    _mapController.move(recogida ? _pasajeroPos : _destinoPos, 16.2);
+    if (!_googleMaps) {
+      _mapController.move(recogida ? _pasajeroPos : _destinoPos, 16.2);
+    }
   }
 
-  void _confirmarPuntoDelMapa() {
+  Future<void> _editarDireccion({
+    required bool recogida,
+    bool buscarAhora = false,
+    PlaceSuggestion? suggestion,
+  }) async {
+    if (_editingAddress || _creatingTrip) return;
+    _editingAddress = true;
+    FocusScope.of(context).unfocus();
+    final controller = recogida ? _origenCtrl : _destinoCtrl;
+    final DireccionElegida? selection;
+    try {
+      selection = await Navigator.of(context).push<DireccionElegida>(
+        MaterialPageRoute(
+          builder: (_) => suggestion == null
+              ? BuscarDireccionScreen(
+                  initialAddress: controller.text,
+                  searchOnOpen: buscarAhora,
+                  isPickup: recogida,
+                  near: _pasajeroPos,
+                )
+              : ConfirmarPinScreen(
+                  placeId: suggestion.id,
+                  title: suggestion.name,
+                  isPickup: recogida,
+                ),
+        ),
+      );
+    } finally {
+      _editingAddress = false;
+    }
+    if (!mounted || selection == null || _estado != EstadoPasajero.inicio) {
+      return;
+    }
+    final point = selection.point;
+    final address = selection.address;
+    setState(() {
+      controller.text = address;
+      _isPanelMinimized = false;
+      _selectingPickup = false;
+      if (recogida) {
+        _pickupConfirmed = point != null;
+        if (point != null) _pasajeroPos = point;
+      } else {
+        _destinationConfirmed = point != null;
+        if (point != null) _destinoPos = point;
+      }
+    });
+    if (point == null) {
+      _seleccionarEnMapa(recogida: recogida);
+    } else {
+      if (_googleMaps) {
+        unawaited(_mostrarDireccionDelPin(point, recogida: recogida));
+      }
+      if (recogida && !_destinationConfirmed) {
+        await _editarDireccion(recogida: false, buscarAhora: true);
+      }
+    }
+  }
+
+  Future<void> _mostrarDireccionDelPin(LatLng point,
+      {required bool recogida}) async {
+    final address = (await AddressSearchService.reverse([point])).single;
+    if (!mounted || _estado != EstadoPasajero.inicio || address == null) return;
+    final stillConfirmed = recogida
+        ? _pickupConfirmed && _pasajeroPos == point
+        : _destinationConfirmed && _destinoPos == point;
+    if (stillConfirmed) {
+      (recogida ? _origenCtrl : _destinoCtrl).text = address;
+    }
+  }
+
+  Future<void> _confirmarPuntoDelMapa() async {
+    if (_googleMaps && !_manualMapReady) return;
     if (_selectingPickup) {
       setState(() {
         _pickupConfirmed = true;
+        if (_googleMaps) _origenCtrl.clear();
         _selectingPickup = false;
-        _origenCtrl.text =
-            'Recogida (${_pasajeroPos.latitude.toStringAsFixed(5)}, ${_pasajeroPos.longitude.toStringAsFixed(5)})';
+        _isPanelMinimized = false;
       });
-      _mapController.move(_destinoPos, 16.2);
+      if (_googleMaps) {
+        unawaited(_mostrarDireccionDelPin(_pasajeroPos, recogida: true));
+      }
+      if (!_destinationConfirmed) {
+        await _editarDireccion(recogida: false, buscarAhora: true);
+      }
+      return;
+    }
+    if (!_googleMaps && _destinoCtrl.text.trim().isEmpty) {
+      await _editarDireccion(recogida: false);
       return;
     }
     setState(() {
       _destinationConfirmed = true;
-      _destinoCtrl.text =
-          'Destino (${_destinoPos.latitude.toStringAsFixed(5)}, ${_destinoPos.longitude.toStringAsFixed(5)})';
+      if (_googleMaps) _destinoCtrl.clear();
       _isPanelMinimized = false;
     });
+    if (_googleMaps) {
+      unawaited(_mostrarDireccionDelPin(_destinoPos, recogida: false));
+    }
+  }
+
+  Widget _campoDireccion({required bool recogida}) {
+    final confirmed = recogida ? _pickupConfirmed : _destinationConfirmed;
+    final controller = recogida ? _origenCtrl : _destinoCtrl;
+    return CampoDireccionSugerida(
+      controller: controller,
+      enabled: !_creatingTrip,
+      near: _pasajeroPos,
+      onChanged: (_) {
+        if (!confirmed) return;
+        setState(() {
+          if (recogida) {
+            _pickupConfirmed = false;
+          } else {
+            _destinationConfirmed = false;
+          }
+        });
+      },
+      onSearch: () => _editarDireccion(recogida: recogida, buscarAhora: true),
+      onSelected: (option) =>
+          _editarDireccion(recogida: recogida, suggestion: option),
+      decoration: InputDecoration(
+        counterText: '',
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        labelText: recogida
+            ? (confirmed ? 'Recogida confirmada' : 'Buscar recogida')
+            : (confirmed ? 'Destino confirmado' : 'Buscar destino'),
+        hintText: recogida
+            ? 'Escribí dónde te recogemos'
+            : 'Escribí una dirección o lugar',
+        suffixIcon: IconButton(
+          tooltip: recogida
+              ? 'Buscar dirección de recogida'
+              : 'Buscar dirección de destino',
+          icon: const Icon(Icons.arrow_forward, color: AppColors.primary),
+          onPressed: _creatingTrip
+              ? null
+              : () => _editarDireccion(recogida: recogida, buscarAhora: true),
+        ),
+        prefixIcon: Icon(recogida ? Icons.my_location : Icons.search,
+            color: recogida ? const Color(0xFF10B981) : AppColors.primary),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+    );
   }
 
   Future<void> _confirmarSolicitud() async {
@@ -278,11 +441,15 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       return;
     }
     if (!_pickupConfirmed) {
-      _seleccionarEnMapa(recogida: true);
+      if (_origenCtrl.text.trim().length < 3) {
+        _seleccionarEnMapa(recogida: true);
+      } else {
+        await _editarDireccion(recogida: true, buscarAhora: true);
+      }
       return;
     }
     if (!_destinationConfirmed) {
-      _seleccionarEnMapa(recogida: false);
+      await _editarDireccion(recogida: false, buscarAhora: true);
       return;
     }
     if (!await OfflineSyncService().checkNow()) {
@@ -306,11 +473,11 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
           children: [
             const Text('Te recogemos en:',
                 style: TextStyle(fontWeight: FontWeight.bold)),
-            Text(_origenCtrl.text),
+            Text(_pickupAddress),
             const SizedBox(height: 12),
             const Text('Te llevamos a:',
                 style: TextStyle(fontWeight: FontWeight.bold)),
-            Text(_destinoCtrl.text),
+            Text(_destinationAddress),
             const SizedBox(height: 16),
             Text('Total: ${TariffService.formatearMonto(precio)}',
                 style: const TextStyle(
@@ -346,10 +513,6 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       return;
     }
     _creatingTrip = true;
-    // Refrescar GPS real fresco antes de generar la solicitud
-    if (_origenCtrl.text.startsWith('Mi Ubicación')) {
-      _pasajeroPos = await LocationService.getCurrentLocation();
-    }
 
     final precio = TariffService.calcularPrecio();
     setState(() {
@@ -357,24 +520,19 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       _isPanelMinimized = false;
     });
 
-    print(
-        '[Pasajero] Solicitando viaje - Nombre: ${InicioPasajeroScreen.passengerName}, Tel: ${InicioPasajeroScreen.passengerPhone}');
-    print(
-        '[Pasajero] Origen: ${_origenCtrl.text} (${_pasajeroPos.latitude}, ${_pasajeroPos.longitude})');
-    print(
-        '[Pasajero] Destino: ${_destinoCtrl.text} (${_destinoPos.latitude}, ${_destinoPos.longitude})');
-    print('[Pasajero] Precio: $precio');
-
     TripModel? trip;
     Object? requestError;
     try {
       trip = await TripService.solicitarViaje(
         passengerName: InicioPasajeroScreen.passengerName,
         passengerPhone: InicioPasajeroScreen.passengerPhone,
-        pickupAddress: _origenCtrl.text,
+        pickupAddress:
+            _googleMaps ? AddressSearchService.pickupPinLabel : _pickupAddress,
         pickupLat: _pasajeroPos.latitude,
         pickupLng: _pasajeroPos.longitude,
-        destinationAddress: _destinoCtrl.text,
+        destinationAddress: _googleMaps
+            ? AddressSearchService.destinationPinLabel
+            : _destinationAddress,
         destinationLat: _destinoPos.latitude,
         destinationLng: _destinoPos.longitude,
         fareAmount: precio,
@@ -647,27 +805,31 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     // Construir marcadores dinámicos
     final List<Marker> markers = [];
 
-    // Marcador GPS del pasajero
-    markers.add(Marker(
-      point: _pasajeroPos,
-      width: 44,
-      height: 44,
-      alignment: Alignment.center,
-      child: Container(
-        decoration: BoxDecoration(
-            color: const Color(0xFF10B981),
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 3))
-            ]),
-        child: const Center(
-            child:
-                Icon(Icons.person_pin_circle, color: Colors.white, size: 26)),
-      ),
-    ));
+    final ajustandoRecogida = _estado == EstadoPasajero.inicio &&
+        _isPanelMinimized &&
+        _selectingPickup;
+    if (!ajustandoRecogida) {
+      markers.add(Marker(
+        point: _pasajeroPos,
+        width: 44,
+        height: 44,
+        alignment: Alignment.center,
+        child: Container(
+          decoration: BoxDecoration(
+              color: const Color(0xFF10B981),
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3))
+              ]),
+          child: const Center(
+              child:
+                  Icon(Icons.person_pin_circle, color: Colors.white, size: 26)),
+        ),
+      ));
+    }
 
     // Marcador del conductor asignado en seguimiento en tiempo real
     if (_conductorPosRealtime != null &&
@@ -698,7 +860,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
 
     // Destino elegido, visible también durante el seguimiento del viaje.
     if (!_isPanelMinimized &&
-        (_estado == EstadoPasajero.inicio || _rutaViaje.isNotEmpty)) {
+        (_destinationConfirmed || _rutaViaje.isNotEmpty)) {
       markers.add(Marker(
         point: _destinoPos,
         width: 44,
@@ -724,78 +886,126 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       backgroundColor: AppColors.background,
       body: Stack(
         children: [
-          FlutterMap(
-            mapController: _mapController,
-            options: MapOptions(
-              initialCenter: _pasajeroPos,
-              initialZoom: 16.0,
-              onTap: (_, point) => _tocarPuntoEnMapa(point),
-              onPositionChanged: (pos, gesture) {
-                if (_isPanelMinimized && gesture && pos.center != null) {
-                  setState(() {
-                    if (_selectingPickup) {
-                      _pasajeroPos = pos.center!;
-                      _pickupConfirmed = false;
-                      _origenCtrl.text = 'Punto de recogida seleccionado';
-                    } else {
-                      _destinoPos = pos.center!;
-                      _destinationConfirmed = false;
-                      _destinoCtrl.text = 'Destino seleccionado';
-                    }
-                  });
-                }
-              },
+          if (_googleMaps)
+            Positioned.fill(
+              right: MapBottomPanel.sideInsetOf(context),
+              bottom: _isPanelMinimized &&
+                      MapBottomPanel.sideInsetOf(context) == 0
+                  ? (MediaQuery.sizeOf(context).height * .30).clamp(0.0, 182.0)
+                  : 0,
+              key: ValueKey(_isPanelMinimized
+                  ? (_selectingPickup ? 'pickup-pin' : 'destination-pin')
+                  : 'trip-map-${_estado.name}'),
+              child: GooglePilotMap(
+                points: _isPanelMinimized
+                    ? [_selectingPickup ? _pasajeroPos : _destinoPos]
+                    : [
+                        if (_conductorPosRealtime != null)
+                          _conductorPosRealtime!,
+                        if (_estado != EstadoPasajero.enViaje ||
+                            _conductorPosRealtime == null)
+                          _pasajeroPos,
+                        if (_destinationConfirmed || _viajeActual != null)
+                          _destinoPos,
+                      ],
+                showRoute: !_isPanelMinimized &&
+                    (_estado == EstadoPasajero.buscandoTaxi ||
+                        _viajeActual != null),
+                selectAtCenter: _isPanelMinimized,
+                cameraRevision: _mapCameraRevision,
+                onPointChanged: _isPanelMinimized
+                    ? (point) => setState(() {
+                          _manualMapReady = true;
+                          if (_selectingPickup) {
+                            _pasajeroPos = point;
+                            _pickupConfirmed = false;
+                          } else {
+                            _destinoPos = point;
+                            _destinationConfirmed = false;
+                          }
+                        })
+                    : null,
+              ),
+            )
+          else
+            FlutterMap(
+              mapController: _mapController,
+              options: MapOptions(
+                initialCenter: _pasajeroPos,
+                initialZoom: 16.0,
+                onTap: (_, point) => _tocarPuntoEnMapa(point),
+                onPositionChanged: (pos, gesture) {
+                  if (_estado == EstadoPasajero.inicio &&
+                      _isPanelMinimized &&
+                      gesture &&
+                      pos.center != null) {
+                    setState(() {
+                      if (_selectingPickup) {
+                        _pasajeroPos = pos.center!;
+                        _pickupConfirmed = false;
+                      } else {
+                        _destinoPos = pos.center!;
+                        _destinationConfirmed = false;
+                      }
+                    });
+                  }
+                },
+              ),
+              children: [
+                TileLayer(
+                    urlTemplate:
+                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    userAgentPackageName: 'com.quiacago.pasajero'),
+                const RichAttributionWidget(attributions: [
+                  TextSourceAttribution('© OpenStreetMap contributors'),
+                ]),
+                if (_rutaViaje.isNotEmpty &&
+                    _estado != EstadoPasajero.inicio &&
+                    _estado != EstadoPasajero.cancelado)
+                  PolylineLayer(
+                    polylines: [
+                      Polyline(
+                        points: _rutaViaje,
+                        strokeWidth: 4,
+                        color: AppColors.primary.withValues(alpha: 0.7),
+                        strokeCap: StrokeCap.round,
+                        strokeJoin: StrokeJoin.round,
+                      ),
+                    ],
+                  ),
+                MarkerLayer(markers: markers),
+              ],
             ),
-            children: [
-              TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                  userAgentPackageName: 'com.quiacago.pasajero'),
-              const RichAttributionWidget(attributions: [
-                TextSourceAttribution('© OpenStreetMap contributors'),
-              ]),
-              if (_rutaViaje.isNotEmpty &&
-                  _estado != EstadoPasajero.inicio &&
-                  _estado != EstadoPasajero.cancelado)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: _rutaViaje,
-                      strokeWidth: 4,
-                      color: AppColors.primary.withValues(alpha: 0.7),
-                      strokeCap: StrokeCap.round,
-                      strokeJoin: StrokeJoin.round,
-                    ),
-                  ],
-                ),
-              MarkerLayer(markers: markers),
-            ],
-          ),
 
-          // Pin central en modo Uber
-          if (_isPanelMinimized && _estado == EstadoPasajero.inicio)
-            Center(
-              child: Container(
-                margin: const EdgeInsets.only(bottom: 35),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(
-                            color: Colors.black,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.3),
-                                  blurRadius: 10,
-                                  offset: const Offset(0, 4))
-                            ]),
-                        child: const Center(
-                            child: Icon(Icons.square,
-                                color: Colors.white, size: 12))),
-                    Container(width: 3, height: 22, color: Colors.black),
-                  ],
+          // La punta del pin marca el centro del mapa.
+          if (!_googleMaps &&
+              _isPanelMinimized &&
+              _estado == EstadoPasajero.inicio)
+            IgnorePointer(
+              child: Center(
+                child: FractionalTranslation(
+                  translation: const Offset(0, -0.5),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                          width: 32,
+                          height: 32,
+                          decoration: BoxDecoration(
+                              color: Colors.black,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.3),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4))
+                              ]),
+                          child: const Center(
+                              child: Icon(Icons.square,
+                                  color: Colors.white, size: 12))),
+                      Container(width: 3, height: 22, color: Colors.black),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -819,7 +1029,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                 child: IconButton(
                   tooltip: 'Volver a configurar el viaje',
                   icon: const Icon(Icons.arrow_back, color: Colors.black),
-                  onPressed: () => setState(() => _isPanelMinimized = false),
+                  onPressed: () => setState(() {
+                    _isPanelMinimized = false;
+                    _selectingPickup = false;
+                  }),
                 ),
               ),
             ),
@@ -828,7 +1041,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
           if (_isPanelMinimized)
             Positioned(
               right: 16,
-              bottom: 230,
+              top: 104,
               child: Container(
                 decoration: BoxDecoration(
                     color: Colors.white,
@@ -845,15 +1058,24 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                       if (_selectingPickup) {
                         final current =
                             await LocationService.getCurrentLocation();
-                        if (!mounted) return;
+                        if (!mounted ||
+                            !_selectingPickup ||
+                            !_isPanelMinimized) {
+                          return;
+                        }
                         setState(() {
                           _pasajeroPos = current;
-                          _origenCtrl.text = 'Mi ubicación actual (GPS)';
+                          _origenCtrl.clear();
                           _pickupConfirmed = false;
+                          _mapCameraRevision++;
                         });
-                        _mapController.move(current, 16.2);
+                        if (!_googleMaps) _mapController.move(current, 16.2);
                       } else {
-                        _mapController.move(_destinoPos, 16.2);
+                        if (_googleMaps) {
+                          setState(() => _mapCameraRevision++);
+                        } else {
+                          _mapController.move(_destinoPos, 16.2);
+                        }
                       }
                     }),
               ),
@@ -995,8 +1217,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                       Expanded(
                           child: Text(
                               _selectingPickup
-                                  ? _origenCtrl.text
-                                  : _destinoCtrl.text,
+                                  ? _pickupAddress
+                                  : _destinationAddress,
                               style: const TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.bold,
@@ -1011,7 +1233,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                   width: double.infinity,
                   height: 52,
                   child: ElevatedButton(
-                    onPressed: _confirmarPuntoDelMapa,
+                    onPressed: _googleMaps && !_manualMapReady
+                        ? null
+                        : _confirmarPuntoDelMapa,
                     style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.black,
                         elevation: 0,
@@ -1019,7 +1243,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                             borderRadius: BorderRadius.circular(12))),
                     child: Text(
                         _selectingPickup
-                            ? 'CONFIRMAR RECOGIDA Y ELEGIR DESTINO'
+                            ? 'CONFIRMAR RECOGIDA'
                             : 'CONFIRMAR DESTINO',
                         style: const TextStyle(
                             fontSize: 16,
@@ -1047,65 +1271,23 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('Configurá tu viaje',
-                      style: TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.textPrimary)),
-                  IconButton(
-                      icon: const Icon(Icons.pin_drop_outlined,
-                          color: AppColors.primary),
-                      tooltip: 'Marcar en mapa',
-                      onPressed: () => _seleccionarEnMapa(recogida: false)),
-                ],
-              ),
+              const Text('¿A dónde vas?',
+                  style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.textPrimary)),
               const SizedBox(height: 4),
-              Text(
-                !_pickupConfirmed
-                    ? 'Paso 1 de 3: elegí dónde te recogemos'
-                    : !_destinationConfirmed
-                        ? 'Paso 2 de 3: elegí a dónde vas'
-                        : 'Paso 3 de 3: revisá y confirmá el viaje',
-                style: const TextStyle(
-                    color: AppColors.primary, fontWeight: FontWeight.w700),
+              const SizedBox(height: 10),
+              _campoDireccion(recogida: true),
+              TextButton.icon(
+                icon: const Icon(Icons.pin_drop_outlined),
+                label: const Text('Elegir recogida en el mapa o por GPS'),
+                onPressed: _creatingTrip
+                    ? null
+                    : () => _seleccionarEnMapa(recogida: true),
               ),
               const SizedBox(height: 10),
-              TextField(
-                  controller: _origenCtrl,
-                  readOnly: true,
-                  onTap: () => _seleccionarEnMapa(recogida: true),
-                  decoration: InputDecoration(
-                      labelText: _pickupConfirmed
-                          ? 'Recogida confirmada'
-                          : '1. Elegir punto de recogida',
-                      suffixIcon: _pickupConfirmed
-                          ? const Icon(Icons.check_circle,
-                              color: Color(0xFF10B981))
-                          : const Icon(Icons.chevron_right),
-                      prefixIcon: const Icon(Icons.my_location,
-                          color: Color(0xFF10B981)),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14)))),
-              const SizedBox(height: 10),
-              TextField(
-                  controller: _destinoCtrl,
-                  readOnly: true,
-                  onTap: () => _seleccionarEnMapa(recogida: false),
-                  decoration: InputDecoration(
-                      labelText: _destinationConfirmed
-                          ? 'Destino confirmado'
-                          : '2. Elegir destino',
-                      suffixIcon: _destinationConfirmed
-                          ? const Icon(Icons.check_circle,
-                              color: Color(0xFF10B981))
-                          : const Icon(Icons.chevron_right),
-                      prefixIcon: const Icon(Icons.location_on,
-                          color: Color(0xFFEF4444)),
-                      border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(14)))),
+              _campoDireccion(recogida: false),
               const SizedBox(height: 14),
               const Divider(),
               const SizedBox(height: 8),
@@ -1153,7 +1335,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                           : !_pickupConfirmed
                               ? 'ELEGIR DÓNDE ME RECOGEN'
                               : !_destinationConfirmed
-                                  ? 'ELEGIR MI DESTINO'
+                                  ? 'BUSCAR DESTINO'
                                   : 'REVISAR Y CONFIRMAR (${TariffService.formatearMonto(precio)})',
                       style: const TextStyle(
                           fontSize: 15, fontWeight: FontWeight.bold)),

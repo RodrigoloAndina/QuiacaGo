@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/widgets/responsive_form_body.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
@@ -153,7 +154,7 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
               fontSize: 18),
         ),
       ),
-      body: SafeArea(
+      body: ResponsiveFormBody(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
           child: Form(

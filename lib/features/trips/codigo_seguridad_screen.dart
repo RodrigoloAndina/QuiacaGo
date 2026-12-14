@@ -5,6 +5,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/map_bottom_panel.dart';
+import '../../core/widgets/google_pilot_map.dart';
+import '../../services/supabase_service.dart';
 
 import '../../services/current_trip_session.dart';
 import '../../services/location_service.dart';
@@ -121,32 +123,45 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
       body: Stack(
         children: [
           // Map
-          FlutterMap(
-            options: MapOptions(
-              initialCenter: _posicionMapa.latitude == 0
-                  ? const LatLng(-22.1024, -65.5998)
-                  : _posicionMapa,
-              initialZoom: 16.0,
+          if (SupabaseService().isBeta)
+            Positioned.fill(
+                right: MapBottomPanel.sideInsetOf(context),
+                child: GooglePilotMap(
+                  points: [
+                    _posicionMapa.latitude == 0
+                        ? const LatLng(-22.1024, -65.5998)
+                        : _posicionMapa
+                  ],
+                  labels: const ['R'],
+                  showRoute: false,
+                ))
+          else
+            FlutterMap(
+              options: MapOptions(
+                initialCenter: _posicionMapa.latitude == 0
+                    ? const LatLng(-22.1024, -65.5998)
+                    : _posicionMapa,
+                initialZoom: 16.0,
+              ),
+              children: [
+                TileLayer(
+                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  userAgentPackageName: 'com.quiacago.conductor',
+                ),
+                const RichAttributionWidget(attributions: [
+                  TextSourceAttribution('© OpenStreetMap contributors'),
+                ]),
+                MarkerLayer(
+                  markers: [
+                    Marker(
+                      point: _posicionMapa,
+                      child: const Icon(Icons.person_pin_circle,
+                          color: AppColors.primary, size: 40),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'com.quiacago.conductor',
-              ),
-              const RichAttributionWidget(attributions: [
-                TextSourceAttribution('© OpenStreetMap contributors'),
-              ]),
-              MarkerLayer(
-                markers: [
-                  Marker(
-                    point: _posicionMapa,
-                    child: const Icon(Icons.person_pin_circle,
-                        color: AppColors.primary, size: 40),
-                  ),
-                ],
-              ),
-            ],
-          ),
 
           // Bottom Sheet Stitch Screenshot 3
           Positioned.fill(

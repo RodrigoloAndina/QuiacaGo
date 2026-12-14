@@ -5,11 +5,14 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:go_router/go_router.dart';
 import 'package:latlong2/latlong.dart';
 import '../../core/theme/app_colors.dart';
+import '../../core/widgets/google_pilot_map.dart';
 import '../../services/routing_service.dart';
+import '../../services/address_search_service.dart';
 import '../../services/tariff_service.dart';
 import '../../services/trip_service.dart';
 import '../../services/current_trip_session.dart';
 import '../../services/offline_sync_service.dart';
+import '../../services/supabase_service.dart';
 
 class NuevoPedidoModal extends StatefulWidget {
   final TripModel? trip;
@@ -41,6 +44,8 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
   List<LatLng> _routeToPickup = const [];
   List<LatLng> _tripRoute = const [];
   bool _loadingPreview = true;
+  List<String?>? _pinAddresses;
+  bool get _resolvePins => SupabaseService().isBeta;
 
   LatLng get _pickup => LatLng(
         widget.trip!.pickupLat,
@@ -65,9 +70,19 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
     }
 
     _startTimer();
-    _loadRoutePreview();
+    if (_resolvePins) {
+      _loadPinAddresses();
+    } else {
+      _loadRoutePreview();
+    }
     SystemSound.play(SystemSoundType.alert);
     HapticFeedback.vibrate();
+  }
+
+  Future<void> _loadPinAddresses() async {
+    final addresses =
+        await AddressSearchService.reverse([_pickup, _destination]);
+    if (mounted) setState(() => _pinAddresses = addresses);
   }
 
   Future<void> _loadRoutePreview() async {
@@ -121,6 +136,20 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
 
   Widget _buildRoutePreview() {
     final driver = widget.driverPosition;
+    if (SupabaseService().isBeta) {
+      return Column(children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: SizedBox(
+            height: 220,
+            child: GooglePilotMap(
+              points: [if (driver != null) driver, _pickup, _destination],
+            ),
+          ),
+        ),
+        const Text('C: chofer · R: recogida · D: destino'),
+      ]);
+    }
     if (driver == null) {
       return const SizedBox.shrink();
     }
@@ -309,11 +338,13 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
 
     return Scaffold(
       backgroundColor: Colors.black54,
-      body: Center(
+      body: SafeArea(
+          child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(12),
           child: Container(
-            padding: const EdgeInsets.all(28.0),
+            constraints: const BoxConstraints(maxWidth: 520),
+            padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(32),
@@ -354,8 +385,8 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
 
                 // Contador
                 Container(
-                  width: 120,
-                  height: 120,
+                  width: 92,
+                  height: 92,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.primary, width: 7),
@@ -365,7 +396,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                     children: [
                       Text('$_secondsRemaining',
                           style: const TextStyle(
-                              fontSize: 36,
+                              fontSize: 30,
                               fontWeight: FontWeight.w900,
                               color: AppColors.primary,
                               height: 1)),
@@ -412,11 +443,6 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
 
                 const SizedBox(height: 18),
 
-                _buildRoutePreview(),
-
-                if (widget.driverPosition != null) const SizedBox(height: 18),
-
-                // Ruta Real
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -442,15 +468,19 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                                         fontWeight: FontWeight.w800,
                                         color: AppColors.outline)),
                                 Text(
-                                    trip.pickupAddress.isEmpty
-                                        ? 'Ubicación indicada en el mapa'
-                                        : trip.pickupAddress,
+                                    _resolvePins
+                                        ? (_pinAddresses?[0] ??
+                                            (_pinAddresses == null
+                                                ? 'Buscando dirección de recogida…'
+                                                : AddressSearchService
+                                                    .pickupPinLabel))
+                                        : trip.pickupAddress.trim().isEmpty
+                                            ? 'Ubicación indicada en el mapa'
+                                            : trip.pickupAddress.trim(),
                                     style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,
-                                        color: AppColors.textPrimary),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis),
+                                        color: AppColors.textPrimary)),
                               ],
                             ),
                           ),
@@ -474,15 +504,19 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                                         fontWeight: FontWeight.w800,
                                         color: AppColors.outline)),
                                 Text(
-                                    trip.destinationAddress.isEmpty
-                                        ? 'Destino indicado en el mapa'
-                                        : trip.destinationAddress,
+                                    _resolvePins
+                                        ? (_pinAddresses?[1] ??
+                                            (_pinAddresses == null
+                                                ? 'Buscando dirección de destino…'
+                                                : AddressSearchService
+                                                    .destinationPinLabel))
+                                        : trip.destinationAddress.trim().isEmpty
+                                            ? 'Destino indicado en el mapa'
+                                            : trip.destinationAddress.trim(),
                                     style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,
-                                        color: AppColors.textPrimary),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis),
+                                        color: AppColors.textPrimary)),
                               ],
                             ),
                           ),
@@ -491,6 +525,9 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                     ],
                   ),
                 ),
+
+                const SizedBox(height: 16),
+                _buildRoutePreview(),
 
                 const SizedBox(height: 24),
 
@@ -599,7 +636,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 }

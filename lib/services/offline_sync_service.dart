@@ -1,3 +1,5 @@
+import 'package:lucide_icons/lucide_icons.dart';
+import '../core/theme/tokens.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -40,12 +42,17 @@ class OfflineSyncService with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _visible = state == AppLifecycleState.resumed;
-    if (_visible) { _lastCheck = null; unawaited(checkNow()); }
+    if (_visible) {
+      _lastCheck = null;
+      unawaited(checkNow());
+    }
   }
 
   Future<bool> checkNow() async {
     if (_checking) return _isOnline;
-    if (_lastCheck != null && DateTime.now().difference(_lastCheck!) < AppRuntimePolicy.connectivityCache) return _isOnline;
+    if (_lastCheck != null &&
+        DateTime.now().difference(_lastCheck!) <
+            AppRuntimePolicy.connectivityCache) return _isOnline;
     _checking = true;
     var online = false;
     try {
@@ -91,7 +98,8 @@ class OfflineSyncService with WidgetsBindingObserver {
     }
   }
 
-  Future<void> _writeActions(List<Map<String, dynamic>> actions, String owner) async {
+  Future<void> _writeActions(
+      List<Map<String, dynamic>> actions, String owner) async {
     if (kIsWeb) return;
     final file = await _file('quiacago_pending_actions.json', owner);
     await file.writeAsString(jsonEncode(actions), flush: true);
@@ -103,18 +111,19 @@ class OfflineSyncService with WidgetsBindingObserver {
     String? reason,
   }) async {
     final owner = _owner;
-    if (owner == null) throw StateError('Iniciá sesión para guardar una acción.');
+    if (owner == null)
+      throw StateError('Iniciá sesión para guardar una acción.');
     return _serialize(() async {
-    final actions = await _readActions(owner);
-    actions.removeWhere(
-        (action) => action['type'] == type && action['trip_id'] == tripId);
-    actions.add({
-      'type': type,
-      'trip_id': tripId,
-      'reason': reason,
-      'queued_at': DateTime.now().toUtc().toIso8601String(),
-    });
-    await _writeActions(actions, owner);
+      final actions = await _readActions(owner);
+      actions.removeWhere(
+          (action) => action['type'] == type && action['trip_id'] == tripId);
+      actions.add({
+        'type': type,
+        'trip_id': tripId,
+        'reason': reason,
+        'queued_at': DateTime.now().toUtc().toIso8601String(),
+      });
+      await _writeActions(actions, owner);
     });
   }
 
@@ -131,40 +140,43 @@ class OfflineSyncService with WidgetsBindingObserver {
     _syncing = true;
     try {
       await _serialize(() async {
-      final actions = await _readActions(owner);
-      final remaining = <Map<String, dynamic>>[];
-      for (final action in actions) {
-        if (_owner != owner) { remaining.add(action); continue; }
-        try {
-          final tripId = action['trip_id']?.toString() ?? '';
-          if (action['type'] == 'cancel_trip') {
-            await SupabaseService().client.rpc('cancel_trip', params: {
-              'p_trip_id': tripId,
-              'p_reason_code': 'legacy_offline_request',
-              'p_reason_detail': action['reason']?.toString(),
-            });
-          } else if (action['type'] == 'confirm_cash_payment') {
-            final ok = await SupabaseService().client.rpc(
-              'acknowledge_cash_payment',
-              params: {'p_trip_id': tripId},
-            );
-            if (ok != true) {
-              final trip = await SupabaseService()
-                  .client
-                  .from('trips')
-                  .select('status')
-                  .eq('id', tripId)
-                  .maybeSingle();
-              if (trip?['status'] != 'completed') {
-                remaining.add(action);
+        final actions = await _readActions(owner);
+        final remaining = <Map<String, dynamic>>[];
+        for (final action in actions) {
+          if (_owner != owner) {
+            remaining.add(action);
+            continue;
+          }
+          try {
+            final tripId = action['trip_id']?.toString() ?? '';
+            if (action['type'] == 'cancel_trip') {
+              await SupabaseService().client.rpc('cancel_trip', params: {
+                'p_trip_id': tripId,
+                'p_reason_code': 'legacy_offline_request',
+                'p_reason_detail': action['reason']?.toString(),
+              });
+            } else if (action['type'] == 'confirm_cash_payment') {
+              final ok = await SupabaseService().client.rpc(
+                'acknowledge_cash_payment',
+                params: {'p_trip_id': tripId},
+              );
+              if (ok != true) {
+                final trip = await SupabaseService()
+                    .client
+                    .from('trips')
+                    .select('status')
+                    .eq('id', tripId)
+                    .maybeSingle();
+                if (trip?['status'] != 'completed') {
+                  remaining.add(action);
+                }
               }
             }
+          } catch (_) {
+            remaining.add(action);
           }
-        } catch (_) {
-          remaining.add(action);
         }
-      }
-      await _writeActions(remaining, owner);
+        await _writeActions(remaining, owner);
       });
     } finally {
       _syncing = false;
@@ -207,7 +219,10 @@ class OfflineSyncService with WidgetsBindingObserver {
     final owner = _owner;
     if (owner == null || kIsWeb) return;
     await _serialize(() async {
-      for (final name in ['quiacago_active_trip.json', 'quiacago_pending_actions.json']) {
+      for (final name in [
+        'quiacago_active_trip.json',
+        'quiacago_pending_actions.json'
+      ]) {
         final file = await _file(name, owner);
         if (await file.exists()) await file.delete();
       }
@@ -238,21 +253,22 @@ class ConnectionStatusOverlay extends StatelessWidget {
                 child: SafeArea(
                   bottom: false,
                   child: Material(
-                    color: Color(0xFFB91C1C),
+                    color: BrandColors.danger,
                     child: Padding(
                       padding:
                           EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.cloud_off, color: Colors.white, size: 18),
+                          Icon(LucideIcons.cloudOff,
+                              color: BrandColors.card, size: 18),
                           SizedBox(width: 8),
                           Flexible(
                             child: Text(
                               'Sin conexión. El viaje sigue activo y sincronizaremos al volver internet.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Colors.white,
+                                color: BrandColors.card,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -40,18 +41,18 @@ class _SupportScreenState extends State<SupportScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           Card(
-            color: const Color(0xFFFFF1F2),
+            color: BrandColors.dangerSoft,
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.emergency_outlined,
+                    const Icon(LucideIcons.heartPulse,
                         color: AppColors.statusCancelled, size: 38),
                     const SizedBox(height: 10),
                     const Text('Emergencia inmediata',
                         style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.w800)),
+                            fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
                     const Text(
                         'Si hay peligro, un accidente o una urgencia médica, llamá primero al servicio de emergencias.'),
@@ -65,7 +66,7 @@ class _SupportScreenState extends State<SupportScreen> {
                             ? null
                             : () => _run(() =>
                                 SupportService().call(config.emergencyPhone)),
-                        icon: const Icon(Icons.call),
+                        icon: const Icon(LucideIcons.phone),
                         label: Text(
                             'LLAMAR AL ${config?.emergencyPhone ?? '...'}'),
                       ),
@@ -80,12 +81,12 @@ class _SupportScreenState extends State<SupportScreen> {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.support_agent,
+                    const Icon(LucideIcons.headphones,
                         color: AppColors.primary, size: 38),
                     const SizedBox(height: 10),
                     const Text('Soporte QuiacaGo',
                         style: TextStyle(
-                            fontSize: 20, fontWeight: FontWeight.w800)),
+                            fontSize: 20, fontWeight: FontWeight.w700)),
                     const SizedBox(height: 6),
                     Text(config?.supportPhone.isNotEmpty == true
                         ? 'Contactanos al ${config!.supportPhone} para problemas con tu cuenta o un viaje.'
@@ -98,8 +99,8 @@ class _SupportScreenState extends State<SupportScreen> {
                               ? () => _run(() =>
                                   SupportService().call(config!.supportPhone))
                               : null,
-                          icon: const Icon(Icons.call_outlined),
-                          label: const Text('LLAMAR'),
+                          icon: const Icon(LucideIcons.phone),
+                          label: const Text('Llamar'),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -109,7 +110,7 @@ class _SupportScreenState extends State<SupportScreen> {
                               ? () => _run(() => SupportService()
                                   .openWhatsApp(config!.supportPhone))
                               : null,
-                          icon: const Icon(Icons.chat_outlined),
+                          icon: const Icon(LucideIcons.messageCircle),
                           label: const Text('WHATSAPP'),
                         ),
                       ),

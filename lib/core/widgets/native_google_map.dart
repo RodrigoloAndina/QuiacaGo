@@ -1,3 +1,5 @@
+import 'package:lucide_icons/lucide_icons.dart';
+import '../theme/tokens.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -108,9 +110,7 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
         lines.add(maps.Polyline(
           polylineId: maps.PolylineId('leg-$i'),
           points: decodeNativePolyline(encoded),
-          color: i == 0 && points.length == 3
-              ? Colors.blue
-              : Colors.green.shade700,
+          color: BrandColors.primary,
           width: 5,
         ));
       }
@@ -177,9 +177,10 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
   maps.BitmapDescriptor _markerIcon(int index) {
     final label = index < widget.labels.length ? widget.labels[index] : '';
     return maps.BitmapDescriptor.defaultMarkerWithHue(switch (label) {
-      'C' => maps.BitmapDescriptor.hueAzure,
-      'R' => maps.BitmapDescriptor.hueGreen,
-      _ => maps.BitmapDescriptor.hueRed,
+      'C' => HSVColor.fromColor(BrandColors.accent).hue,
+      'U' => HSVColor.fromColor(BrandColors.secondary).hue,
+      'R' => HSVColor.fromColor(BrandColors.success).hue,
+      _ => HSVColor.fromColor(BrandColors.primary).hue,
     });
   }
 
@@ -242,7 +243,7 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
             child: Center(
           child: FractionalTranslation(
             translation: Offset(0, -.5),
-            child: Icon(Icons.location_on, size: 42, color: Colors.black),
+            child: Icon(LucideIcons.mapPin, size: 42, color: BrandColors.ink),
           ),
         )),
       if (_routeUnavailable)

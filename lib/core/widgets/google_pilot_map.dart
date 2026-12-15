@@ -1,3 +1,5 @@
+import '../theme/tokens.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -145,6 +147,15 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
           revision == _routeRevision ? results[1] as List<dynamic> : [];
       _routeLoaded = revision == _routeRevision && requestedRoute;
       final data = {
+        'brand': {
+          'route': _cssColor(BrandColors.primary),
+          'driver': _cssColor(BrandColors.accent),
+          'user': _cssColor(BrandColors.secondary),
+          'pickup': _cssColor(BrandColors.success),
+          'paper': _cssColor(BrandColors.surface),
+          'card': _cssColor(BrandColors.card),
+          'ink': _cssColor(BrandColors.ink),
+        },
         'key': config['browserKey'] as String,
         'placeId': widget.placeId,
         'points': points,
@@ -245,7 +256,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
       return Center(
         child: TextButton.icon(
           onPressed: _retry,
-          icon: const Icon(Icons.refresh),
+          icon: const Icon(LucideIcons.refreshCw),
           label: const Text('Reintentar Google Maps'),
         ),
       );
@@ -257,6 +268,9 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
   }
 }
 
+String _cssColor(Color color) =>
+    '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2)}';
+
 const _mapHtml = '''
 <!doctype html>
 <html lang="es"><meta charset="utf-8">
@@ -264,16 +278,19 @@ const _mapHtml = '''
 <style>
 html,body,#map { height:100%; margin:0; }
 #notice { position:absolute; top:8px; left:8px; right:46px; width:fit-content;
-background:#fff; border-radius:6px; padding:6px; font:14px sans-serif; }
+background:var(--card); border-radius:6px; padding:6px; font:14px sans-serif; }
 #pin { position:absolute; top:50%; left:50%; transform:translate(-50%,-100%);
 pointer-events:none; width:30px; height:46px; }
 #pin::before { content:"■"; display:grid; place-items:center; width:30px; height:30px;
-color:white; font:14px sans-serif; background:#161616; border-radius:50%; }
-#pin::after { content:""; display:block; width:3px; height:16px; margin:auto; background:#161616; }
+color:var(--card); font:14px sans-serif; background:var(--route); border-radius:50%; }
+#pin::after { content:""; display:block; width:3px; height:16px; margin:auto; background:var(--route); }
 </style>
 <div id="map"></div><div id="pin" hidden></div><div id="notice" hidden>Ruta no disponible</div>
 <script>
 const config = JSON.parse(atob('%CONFIG%'));
+const brand = config.brand;
+Object.entries(brand).forEach(([key,value]) =>
+  document.documentElement.style.setProperty('--' + key, value));
 function send(type, extra = {}) {
   PilotMap.postMessage(JSON.stringify({ type, ...extra }));
 }
@@ -282,7 +299,9 @@ window.startPilot = async function () {
   try {
     const {Map} = await google.maps.importLibrary('maps');
     const options = {mapTypeControl:false, streetViewControl:false,
-      fullscreenControl:false, gestureHandling:'greedy'};
+      fullscreenControl:false, gestureHandling:'greedy',
+      styles:[{featureType:'poi',elementType:'labels',stylers:[{visibility:'off'}]},
+        {elementType:'geometry',stylers:[{saturation:-65}]}]};
     let publishPoint;
     let map;
     if (config.placeId) {
@@ -319,7 +338,14 @@ window.startPilot = async function () {
         coordinates.forEach((point, i) => {
           if (!markers[i]) markers[i] = new google.maps.Marker({map});
           markers[i].setPosition(point);
-          markers[i].setLabel(names[i] || '');
+          const label = names[i];
+          const color = ({C:brand.driver, U:brand.user, R:brand.pickup})[label] || brand.route;
+          markers[i].setIcon({
+            path: label === 'D' ? 'M 0,0 C -4,-6 -8,-10 -8,-15 A 8,8 0 0 1 8,-15 C 8,-10 4,-6 0,0 Z'
+              : google.maps.SymbolPath.CIRCLE,
+            fillColor: color, fillOpacity: 1, strokeColor:brand.card,
+            strokeWeight:1, scale:label === 'D' ? 1 : label === 'C' ? 13 : 7
+          });
         });
         markers.splice(coordinates.length).forEach(marker => marker.setMap(null));
         if (recenter) map.panTo(coordinates[0]);
@@ -335,10 +361,9 @@ window.startPilot = async function () {
         lines = [];
         if (!paths.length) return;
         const {encoding} = await google.maps.importLibrary('geometry');
-        lines = paths.map((encoded, i) => {
+        lines = paths.map(encoded => {
           const path = encoding.decodePath(encoded);
-          return new google.maps.Polyline({map, path, strokeColor:i === 0 && points.length === 3
-            ? '#2563eb' : '#047857', strokeWeight:5});
+          return new google.maps.Polyline({map, path, strokeColor:brand.route, strokeWeight:5});
         });
         document.getElementById('notice').hidden = true;
       };

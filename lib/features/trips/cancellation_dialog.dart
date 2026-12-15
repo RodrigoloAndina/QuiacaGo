@@ -1,3 +1,4 @@
+import '../../core/theme/tokens.dart';
 import 'package:flutter/material.dart';
 
 class CancellationChoice {
@@ -62,13 +63,13 @@ Future<CancellationChoice?> showTripCancellationDialog(
               children: [
                 const Text('Cancelar viaje',
                     style:
-                        TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+                        TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Text(
                   isDriver
                       ? 'El pasajero seguirá buscando otro taxi. Indicá por qué no podés continuar.'
                       : 'El conductor será notificado inmediatamente. Indicá el motivo.',
-                  style: const TextStyle(color: Colors.black54),
+                  style: const TextStyle(color: BrandColors.border),
                 ),
                 const SizedBox(height: 14),
                 RadioGroup<String>(
@@ -104,15 +105,15 @@ Future<CancellationChoice?> showTripCancellationDialog(
                   Expanded(
                     child: OutlinedButton(
                       onPressed: () => Navigator.pop(sheetContext),
-                      child: const Text('VOLVER'),
+                      child: const Text('Volver'),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFBA1A1A),
-                          foregroundColor: Colors.white),
+                          backgroundColor: BrandColors.danger,
+                          foregroundColor: BrandColors.card),
                       onPressed: () {
                         final reason =
                             reasons.firstWhere((item) => item.code == selected);
@@ -125,7 +126,7 @@ Future<CancellationChoice?> showTripCancellationDialog(
                           ),
                         );
                       },
-                      child: const Text('CONFIRMAR'),
+                      child: const Text('Confirmar'),
                     ),
                   ),
                 ]),

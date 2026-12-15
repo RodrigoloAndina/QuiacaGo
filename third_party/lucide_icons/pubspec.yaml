@@ -1,0 +1,14 @@
+name: lucide_icons
+description: Lucide glyphs used by LaQuiacaGo, based on the upstream 0.257.0 package.
+version: 0.257.0
+publish_to: none
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+flutter:
+  fonts:
+    - family: Lucide
+      fonts:
+        - asset: assets/lucide.ttf

@@ -52,7 +52,7 @@ class _LegalGateState extends State<LegalGate> {
                             'Conectate para verificar las condiciones vigentes antes de solicitar u ofrecer viajes.'),
                         const SizedBox(height: 16),
                         FilledButton(
-                            onPressed: _check, child: const Text('REINTENTAR'))
+                            onPressed: _check, child: const Text('Reintentar'))
                       ])
                     : const CircularProgressIndicator())));
   }

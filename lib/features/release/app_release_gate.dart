@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -69,7 +70,7 @@ class _CheckingReleaseScreen extends StatelessWidget {
         color: AppColors.backgroundLight,
         child: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.local_taxi, size: 58, color: AppColors.primary),
+            Icon(LucideIcons.car, size: 58, color: AppColors.primary),
             SizedBox(height: 18),
             CircularProgressIndicator(),
             SizedBox(height: 14),
@@ -120,8 +121,8 @@ class _BlockedReleaseScreen extends StatelessWidget {
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
                     Icon(
                       isConnectionProblem
-                          ? Icons.cloud_off_outlined
-                          : Icons.system_update_alt,
+                          ? LucideIcons.cloudOff
+                          : LucideIcons.download,
                       size: 58,
                       color: isConnectionProblem
                           ? AppColors.statusPending
@@ -134,7 +135,7 @@ class _BlockedReleaseScreen extends StatelessWidget {
                           : 'Esta versión dejó de estar disponible',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                          fontSize: 21, fontWeight: FontWeight.w800),
+                          fontSize: 20, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 10),
                     Text(decision.message,
@@ -147,7 +148,7 @@ class _BlockedReleaseScreen extends StatelessWidget {
                         width: double.infinity,
                         child: FilledButton.icon(
                           onPressed: () => _openUpdate(context),
-                          icon: const Icon(Icons.download_outlined),
+                          icon: const Icon(LucideIcons.download),
                           label: const Text('OBTENER VERSIÓN ACTUAL'),
                         ),
                       ),
@@ -156,15 +157,15 @@ class _BlockedReleaseScreen extends StatelessWidget {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         onPressed: onRetry,
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('VOLVER A COMPROBAR'),
+                        icon: const Icon(LucideIcons.refreshCw),
+                        label: const Text('Volver a comprobar'),
                       ),
                     ),
                     const SizedBox(height: 12),
                     Text(
                       '${SupabaseService().appKey} · compilación ${SupabaseService().buildNumber}',
                       style: const TextStyle(
-                          fontSize: 11, color: AppColors.textSecondary),
+                          fontSize: 12, color: AppColors.textSecondary),
                     ),
                   ]),
                 ),

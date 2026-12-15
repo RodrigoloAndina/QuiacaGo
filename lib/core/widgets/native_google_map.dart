@@ -18,6 +18,7 @@ class NativeGoogleMap extends StatefulWidget {
     required this.showRoute,
     required this.selectAtCenter,
     required this.cameraRevision,
+    required this.followFirstPoint,
     this.placeId,
     this.onPointChanged,
   });
@@ -28,6 +29,7 @@ class NativeGoogleMap extends StatefulWidget {
   final bool showRoute;
   final bool selectAtCenter;
   final int cameraRevision;
+  final bool followFirstPoint;
   final String? placeId;
   final ValueChanged<LatLng>? onPointChanged;
 
@@ -55,7 +57,11 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
   @override
   void didUpdateWidget(covariant NativeGoogleMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.cameraRevision != oldWidget.cameraRevision &&
+    if (widget.followFirstPoint &&
+        widget.points.isNotEmpty &&
+        !listEquals(widget.points, oldWidget.points)) {
+      _move(_googlePoint(widget.points.first));
+    } else if (widget.cameraRevision != oldWidget.cameraRevision &&
         widget.points.isNotEmpty) {
       _move(_googlePoint(widget.points.first));
     } else if (!widget.selectAtCenter &&

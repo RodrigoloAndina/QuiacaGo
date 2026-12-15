@@ -223,6 +223,26 @@ class TripService {
     return trip == null ? null : _withPassengerCodes(trip, passengerId);
   }
 
+  /// Actualiza el punto donde está esperando el pasajero. El RPC valida que
+  /// sea el dueño del viaje y que el taxi todavía esté yendo a buscarlo.
+  static Future<bool> actualizarUbicacionRecogida({
+    required String tripId,
+    required double latitude,
+    required double longitude,
+  }) async {
+    try {
+      return await _supabase.rpc('update_passenger_pickup_location', params: {
+            'p_trip_id': tripId,
+            'p_latitude': latitude,
+            'p_longitude': longitude,
+          }) ==
+          true;
+    } catch (e) {
+      print('[TripService] Error actualizando ubicación del pasajero: $e');
+      return false;
+    }
+  }
+
   /// Obtiene exclusivamente la oferta asignada por el despachador al conductor actual.
   static Future<List<TripModel>> obtenerViajesPendientes() async {
     lastOfferError = null;

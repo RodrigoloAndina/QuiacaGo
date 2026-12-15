@@ -30,6 +30,7 @@ class PlaceSuggestion {
 }
 
 class AddressSearchService {
+  static const currentLocationLabel = 'Ubicación actual';
   static const pickupPinLabel = 'Punto de recogida indicado en el mapa';
   static const destinationPinLabel = 'Punto de destino indicado en el mapa';
 
@@ -54,6 +55,23 @@ class AddressSearchService {
       // The confirmed coordinates are still usable if Google has no address.
     }
     return List<String?>.filled(points.length, null);
+  }
+
+  static Future<LatLng?> positionForPlace(String placeId) async {
+    try {
+      final response = await SupabaseService().client.functions.invoke(
+        'search-destination',
+        body: {'operation': 'place_position', 'placeId': placeId},
+      ).timeout(const Duration(seconds: 8));
+      final data = response.data as Map<String, dynamic>;
+      final location = data['location'] as Map<String, dynamic>;
+      return LatLng(
+        (location['latitude'] as num).toDouble(),
+        (location['longitude'] as num).toDouble(),
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<List<PlaceSuggestion>> search(

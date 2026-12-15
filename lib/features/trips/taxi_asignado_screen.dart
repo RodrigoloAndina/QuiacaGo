@@ -35,11 +35,40 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
   StreamSubscription<TripModel>? _tripSub;
   bool _markingArrival = false;
   bool _cancellingTrip = false;
+  bool _refreshingNavigation = false;
+  LatLng? _routeOrigin;
+  LatLng? _routeDestination;
+  DateTime? _lastRouteRefreshAt;
+  List<NavigationStep> _navigationSteps = [];
+  double _secondsPerMeter = 0;
+  String _nextInstruction = 'Seguí la ruta hacia la recogida';
+  double _nextStepMeters = 0;
+  double _remainingMeters = 0;
+  double _remainingSeconds = 0;
   String? _pinAddress;
   String get _pickupAddress =>
       _pinAddress ??
       CurrentTripSession().currentTrip?.pickupAddress ??
       AddressSearchService.pickupPinLabel;
+  String get _navigationSummary {
+    final distance = _remainingMeters < 1000
+        ? '${_remainingMeters.round()} m'
+        : '${(_remainingMeters / 1000).toStringAsFixed(1)} km';
+    final minutes = (_remainingSeconds / 60).ceil().clamp(1, 99);
+    return '$distance · $minutes min';
+  }
+
+  String get _navigationInstruction {
+    if (_nextStepMeters < 20 ||
+        _nextInstruction == 'Llegaste al punto de recogida') {
+      return _nextInstruction;
+    }
+    final distance = _nextStepMeters < 1000
+        ? '${_nextStepMeters.round()} m'
+        : '${(_nextStepMeters / 1000).toStringAsFixed(1)} km';
+    return 'En $distance · $_nextInstruction';
+  }
+
   final MapController _mapController = MapController();
 
   @override
@@ -64,8 +93,31 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
         ));
       } else {
         CurrentTripSession().setTrip(updated);
+        _actualizarRecogidaEnVivo(updated);
       }
     });
+  }
+
+  Future<void> _actualizarRecogidaEnVivo(TripModel trip) async {
+    if (trip.pickupLat == 0 || trip.pickupLng == 0) return;
+    final next = LatLng(trip.pickupLat, trip.pickupLng);
+    if (next == _pasajeroPos) return;
+    if (mounted) setState(() => _pasajeroPos = next);
+    if (trip.pickupAddress == AddressSearchService.currentLocationLabel ||
+        trip.pickupAddress == AddressSearchService.pickupPinLabel) {
+      unawaited(_resolvePickup(next));
+    }
+    if (_conductorPos.latitude != 0) {
+      final destinationShift = _routeDestination == null
+          ? double.infinity
+          : const Distance().as(LengthUnit.Meter, _routeDestination!, next);
+      final elapsed = _lastRouteRefreshAt == null
+          ? const Duration(days: 1)
+          : DateTime.now().difference(_lastRouteRefreshAt!);
+      if (destinationShift >= 60 && elapsed >= const Duration(seconds: 60)) {
+        unawaited(_actualizarNavegacion(_conductorPos, force: true));
+      }
+    }
   }
 
   void _iniciarSincronizacionGPS() {
@@ -75,8 +127,118 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
         setState(() {
           _conductorPos = nuevaPos;
         });
+        _actualizarProgresoLocal(nuevaPos);
+        unawaited(_actualizarNavegacion(nuevaPos));
+        if (!SupabaseService().usesGoogleMaps) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            try {
+              _mapController.move(nuevaPos, 16);
+            } catch (_) {
+              // El mapa puede estar terminando de asociar su controlador.
+            }
+          });
+        }
       }
     });
+  }
+
+  Future<void> _actualizarNavegacion(LatLng current,
+      {bool force = false}) async {
+    if (_pasajeroPos.latitude == 0 || _refreshingNavigation) return;
+    final now = DateTime.now();
+    final elapsed = _lastRouteRefreshAt == null
+        ? const Duration(days: 1)
+        : now.difference(_lastRouteRefreshAt!);
+    if (!force) {
+      if (!_isOffRoute(current) || elapsed < const Duration(seconds: 90)) {
+        return;
+      }
+    }
+    _refreshingNavigation = true;
+    _lastRouteRefreshAt = now;
+    final route =
+        await RoutingService.getNavigationRoute(current, _pasajeroPos);
+    if (!mounted) return;
+    _refreshingNavigation = false;
+    if (route == null) return;
+    final usefulSteps =
+        route.steps.where((step) => step.instruction.isNotEmpty).toList();
+    final pendingSteps =
+        usefulSteps.length > 1 ? usefulSteps.skip(1).toList() : usefulSteps;
+    final nextStep = pendingSteps.isEmpty ? null : pendingSteps.first;
+    setState(() {
+      _routeOrigin = current;
+      _routeDestination = _pasajeroPos;
+      _rutaPuntos = route.points;
+      _navigationSteps = pendingSteps;
+      _secondsPerMeter = route.distanceMeters <= 0
+          ? 0
+          : route.durationSeconds / route.distanceMeters;
+      _remainingMeters = route.distanceMeters;
+      _remainingSeconds = route.durationSeconds;
+      _nextInstruction =
+          nextStep?.instruction ?? 'Seguí la ruta hacia la recogida';
+      _nextStepMeters = nextStep?.distanceMeters ?? 0;
+      _isLoadingRoute = false;
+    });
+  }
+
+  void _actualizarProgresoLocal(LatLng current) {
+    if (_rutaPuntos.length < 2) return;
+    final nearest = _nearestRoutePoint(current);
+    const distance = Distance();
+    var remaining =
+        distance.as(LengthUnit.Meter, current, _rutaPuntos[nearest.index]);
+    for (var index = nearest.index; index < _rutaPuntos.length - 1; index++) {
+      remaining += distance.as(
+          LengthUnit.Meter, _rutaPuntos[index], _rutaPuntos[index + 1]);
+    }
+
+    final pending = List<NavigationStep>.of(_navigationSteps);
+    while (pending.isNotEmpty && pending.first.location != null) {
+      final meters =
+          distance.as(LengthUnit.Meter, current, pending.first.location!);
+      if (meters > 25) break;
+      pending.removeAt(0);
+    }
+    final next = pending.isEmpty ? null : pending.first;
+    final nextMeters = next?.location == null
+        ? next?.distanceMeters ?? 0
+        : distance.as(LengthUnit.Meter, current, next!.location!);
+    if (!mounted) return;
+    setState(() {
+      _navigationSteps = pending;
+      _remainingMeters = remaining;
+      if (_secondsPerMeter > 0) {
+        _remainingSeconds = remaining * _secondsPerMeter;
+      }
+      _nextInstruction = next?.instruction ??
+          (remaining < 40
+              ? 'Llegaste al punto de recogida'
+              : 'Continuá hacia la recogida');
+      _nextStepMeters = nextMeters;
+    });
+  }
+
+  ({int index, double meters}) _nearestRoutePoint(LatLng current) {
+    const distance = Distance();
+    var nearestIndex = 0;
+    var nearestMeters = double.infinity;
+    final stride = (_rutaPuntos.length / 160).ceil().clamp(1, 16);
+    for (var index = 0; index < _rutaPuntos.length; index += stride) {
+      final meters = distance.as(LengthUnit.Meter, current, _rutaPuntos[index]);
+      if (meters < nearestMeters) {
+        nearestMeters = meters;
+        nearestIndex = index;
+      }
+    }
+    return (index: nearestIndex, meters: nearestMeters);
+  }
+
+  bool _isOffRoute(LatLng current) {
+    if (_rutaPuntos.length < 2) return false;
+    return _nearestRoutePoint(current).meters > 55;
   }
 
   Future<void> _cargarRutaReal() async {
@@ -92,20 +254,39 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
     }
 
     final googleMaps = SupabaseService().usesGoogleMaps;
-    final puntosCalculados = googleMaps
-        ? <LatLng>[]
-        : await RoutingService.getRoutePoints(posGps, pasajeroPosReal);
+    final navigation =
+        await RoutingService.getNavigationRoute(posGps, pasajeroPosReal);
+    final puntosCalculados = navigation?.points ?? <LatLng>[];
 
     if (mounted) {
       setState(() {
         _conductorPos = posGps;
         _pasajeroPos = pasajeroPosReal;
         _rutaPuntos = puntosCalculados;
+        _routeOrigin = posGps;
+        _routeDestination = pasajeroPosReal;
+        _lastRouteRefreshAt = DateTime.now();
+        _navigationSteps = navigation?.steps.length == 1
+            ? navigation!.steps
+            : navigation?.steps.skip(1).toList() ?? [];
+        _secondsPerMeter = (navigation?.distanceMeters ?? 0) <= 0
+            ? 0
+            : navigation!.durationSeconds / navigation.distanceMeters;
+        _remainingMeters = navigation?.distanceMeters ?? 0;
+        _remainingSeconds = navigation?.durationSeconds ?? 0;
+        _nextInstruction = _navigationSteps.isNotEmpty
+            ? _navigationSteps.first.instruction
+            : 'Seguí la ruta hacia la recogida';
+        _nextStepMeters = _navigationSteps.isNotEmpty
+            ? _navigationSteps.first.distanceMeters
+            : 0;
         _isLoadingRoute = false;
       });
       if (!googleMaps) _enfocarRuta(posGps, pasajeroPosReal);
       if (googleMaps &&
-          trip?.pickupAddress == AddressSearchService.pickupPinLabel) {
+          (trip?.pickupAddress == AddressSearchService.pickupPinLabel ||
+              trip?.pickupAddress ==
+                  AddressSearchService.currentLocationLabel)) {
         unawaited(_resolvePickup(pasajeroPosReal));
       }
     }
@@ -244,6 +425,13 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                     if (_pasajeroPos.latitude != 0) _pasajeroPos,
                   ],
                   labels: const ['C', 'R'],
+                  routePoints: _pasajeroPos.latitude == 0
+                      ? null
+                      : [
+                          _routeOrigin ?? _conductorPos,
+                          _routeDestination ?? _pasajeroPos,
+                        ],
+                  followFirstPoint: true,
                 ))
           else
             FlutterMap(
@@ -351,7 +539,9 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                         Text(
                           _isLoadingRoute
                               ? 'Calculando ruta GPS...'
-                              : 'Hacia la recogida',
+                              : _navigationInstruction,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: BrandColors.card,
                             fontSize: 16,
@@ -360,8 +550,10 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          _pickupAddress,
-                          maxLines: 2,
+                          _remainingMeters > 0
+                              ? '$_navigationSummary · $_pickupAddress'
+                              : _pickupAddress,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: BrandColors.inkSoft,
@@ -489,19 +681,23 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                                   const Icon(LucideIcons.star,
                                       color: BrandColors.warning, size: 16),
                                   const SizedBox(width: 4),
-                                  Text(
-                                    CurrentTripSession()
-                                                .currentTrip
-                                                ?.passengerPhone
-                                                .isNotEmpty ==
-                                            true
-                                        ? CurrentTripSession()
-                                            .currentTrip!
-                                            .passengerPhone
-                                        : 'Pasajero Registrado',
-                                    style: const TextStyle(
-                                        fontSize: 14,
-                                        color: BrandColors.inkSoft),
+                                  Flexible(
+                                    child: Text(
+                                      CurrentTripSession()
+                                                  .currentTrip
+                                                  ?.passengerPhone
+                                                  .isNotEmpty ==
+                                              true
+                                          ? CurrentTripSession()
+                                              .currentTrip!
+                                              .passengerPhone
+                                          : 'Pasajero Registrado',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontSize: 14,
+                                          color: BrandColors.inkSoft),
+                                    ),
                                   ),
                                 ],
                               ),

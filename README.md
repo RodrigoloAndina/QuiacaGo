@@ -17,6 +17,8 @@ Después de los scripts base ya existentes, ejecutar en Supabase SQL Editor:
 5. `supabase/production_hardening.sql` al final para consentimiento legal, cobro
    confirmado por el conductor, códigos privados, RLS de ubicaciones y límites
    de documentos. Luego ejecutar `supabase/verify_v1_backend.sql`.
+6. `supabase/passenger_live_pickup.sql` para compartir con el conductor la
+   ubicación actual del pasajero mientras el taxi se dirige a recogerlo.
 
 Para la verificación real por código hay que habilitar Phone Auth en Supabase y conectar un proveedor SMS/WhatsApp (Twilio, MessageBird o Vonage). Sin ese proveedor la pantalla queda preparada, pero no puede enviarse ningún código.
 

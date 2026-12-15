@@ -22,6 +22,7 @@ class GooglePilotMap extends StatefulWidget {
     this.showRoute = true,
     this.labels = const [],
     this.cameraRevision = 0,
+    this.followFirstPoint = false,
   }) : assert(placeId != null || points.length > 0);
 
   final String? placeId;
@@ -32,6 +33,7 @@ class GooglePilotMap extends StatefulWidget {
   final bool showRoute;
   final List<String> labels;
   final int cameraRevision;
+  final bool followFirstPoint;
 
   @override
   State<GooglePilotMap> createState() => _GooglePilotMapState();
@@ -164,6 +166,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
         'selectAtCenter': widget.selectAtCenter,
         'showRoute': widget.showRoute,
         'labels': labels,
+        'followFirstPoint': widget.followFirstPoint,
       };
       final encoded = base64Encode(utf8.encode(jsonEncode(data)));
       final origin = Uri.parse(SupabaseService.supabaseUrl).origin;
@@ -249,6 +252,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
         selectAtCenter: widget.selectAtCenter,
         showRoute: widget.showRoute,
         cameraRevision: widget.cameraRevision,
+        followFirstPoint: widget.followFirstPoint,
         placeId: widget.placeId,
         onPointChanged: widget.onPointChanged,
       );
@@ -340,19 +344,35 @@ window.startPilot = async function () {
         const addedDriver = !showedDriver && names.includes('C');
         showedDriver = names.includes('C');
         coordinates.forEach((point, i) => {
+          const previous = markers[i]?.getPosition();
           if (!markers[i]) markers[i] = new google.maps.Marker({map});
           markers[i].setPosition(point);
           const label = names[i];
           const color = ({C:brand.driver, U:brand.user, R:brand.pickup})[label] || brand.route;
+          let rotation = 0;
+          if (label === 'C' && previous) {
+            const fromLat = previous.lat() * Math.PI / 180;
+            const toLat = point.lat * Math.PI / 180;
+            const deltaLng = (point.lng - previous.lng()) * Math.PI / 180;
+            const y = Math.sin(deltaLng) * Math.cos(toLat);
+            const x = Math.cos(fromLat) * Math.sin(toLat) -
+              Math.sin(fromLat) * Math.cos(toLat) * Math.cos(deltaLng);
+            rotation = Math.atan2(y, x) * 180 / Math.PI;
+          }
           markers[i].setIcon({
             path: label === 'D' ? 'M 0,0 C -4,-6 -8,-10 -8,-15 A 8,8 0 0 1 8,-15 C 8,-10 4,-6 0,0 Z'
+              : label === 'C' ? google.maps.SymbolPath.FORWARD_CLOSED_ARROW
               : google.maps.SymbolPath.CIRCLE,
             fillColor: color, fillOpacity: 1, strokeColor:brand.card,
-            strokeWeight:1, scale:label === 'D' ? 1 : label === 'C' ? 13 : 7
+            strokeWeight:1, scale:label === 'D' ? 1 : label === 'C' ? 7 : 7,
+            rotation
           });
         });
         markers.splice(coordinates.length).forEach(marker => marker.setMap(null));
-        if (recenter) map.panTo(coordinates[0]);
+        if (recenter || (config.followFirstPoint && names[0] === 'C')) {
+          map.panTo(coordinates[0]);
+          if (config.followFirstPoint && map.getZoom() < 16) map.setZoom(16);
+        }
         else if (addedStop || (addedDriver && coordinates.length >= 2)) {
           const bounds = new google.maps.LatLngBounds();
           coordinates.forEach(point => bounds.extend(point));
@@ -360,15 +380,38 @@ window.startPilot = async function () {
         }
       };
       let lines = [];
+      let routeAnimationTimer;
+      let routeAnimationOffset = 0;
       window.updatePilotPaths = async paths => {
+        if (routeAnimationTimer) clearInterval(routeAnimationTimer);
         lines.forEach(line => line.setMap(null));
         lines = [];
         if (!paths.length) return;
         const {encoding} = await google.maps.importLibrary('geometry');
         lines = paths.map(encoded => {
           const path = encoding.decodePath(encoded);
-          return new google.maps.Polyline({map, path, strokeColor:brand.route, strokeWeight:5});
+          return new google.maps.Polyline({
+            map, path, strokeColor:brand.route, strokeWeight:5,
+            strokeOpacity:.58,
+            icons:[{
+              icon:{path:google.maps.SymbolPath.CIRCLE, scale:3,
+                fillColor:brand.route, fillOpacity:1,
+                strokeColor:brand.card, strokeWeight:1},
+              offset:'0px', repeat:'26px'
+            }]
+          });
         });
+        routeAnimationOffset = 0;
+        routeAnimationTimer = setInterval(() => {
+          routeAnimationOffset = (routeAnimationOffset + 1) % 26;
+          lines.forEach(line => {
+            const icons = line.get('icons');
+            if (icons?.length) {
+              icons[0].offset = routeAnimationOffset + 'px';
+              line.set('icons', icons);
+            }
+          });
+        }, 70);
         document.getElementById('notice').hidden = true;
       };
       if (config.selectAtCenter) {

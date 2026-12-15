@@ -3,6 +3,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quiaca_go_conductor/features/pasajero/buscar_direccion_screen.dart';
 
 void main() {
+  testWidgets('el destino muestra la recogida GPS y enfoca la búsqueda',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: BuscarDireccionScreen(
+        initialAddress: '',
+        pickupAddress: 'Ubicación actual',
+      ),
+    ));
+
+    expect(find.text('Te recogemos en'), findsOneWidget);
+    expect(find.text('Ubicación actual'), findsOneWidget);
+    expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText))
+            .focusNode
+            .hasFocus,
+        isTrue);
+  });
+
   testWidgets('la recogida conserva la dirección al elegir el pin manual',
       (tester) async {
     DireccionElegida? selected;

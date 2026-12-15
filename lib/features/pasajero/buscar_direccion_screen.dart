@@ -19,12 +19,14 @@ class BuscarDireccionScreen extends StatefulWidget {
     required this.initialAddress,
     this.searchOnOpen = false,
     this.isPickup = false,
+    this.pickupAddress,
     this.near = const LatLng(-22.105, -65.595),
   });
 
   final String initialAddress;
   final bool searchOnOpen;
   final bool isPickup;
+  final String? pickupAddress;
   final LatLng near;
 
   @override
@@ -82,13 +84,27 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
 
   Future<void> _confirmPlace(PlaceSuggestion place) async {
     if (_searchedAddress == null) return;
+    setState(() => _loading = true);
+    final point = await AddressSearchService.positionForPlace(place.id);
+    if (!mounted) return;
+    if (point != null) {
+      Navigator.pop(
+          context,
+          DireccionElegida(
+            place.address.trim().isEmpty ? place.name : place.address,
+            point: point,
+          ));
+      return;
+    }
+    setState(() => _loading = false);
     final result = await Navigator.of(context).push<DireccionElegida>(
       MaterialPageRoute(
-          builder: (_) => ConfirmarPinScreen(
-                placeId: place.id,
-                title: place.name,
-                isPickup: widget.isPickup,
-              )),
+        builder: (_) => ConfirmarPinScreen(
+          placeId: place.id,
+          title: place.name,
+          isPickup: widget.isPickup,
+        ),
+      ),
     );
     if (mounted && result != null) Navigator.pop(context, result);
   }
@@ -124,6 +140,17 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            if (!widget.isPickup && widget.pickupAddress != null) ...[
+              Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ListTile(
+                  dense: true,
+                  leading: const Icon(LucideIcons.locateFixed),
+                  title: const Text('Te recogemos en'),
+                  subtitle: Text(widget.pickupAddress!),
+                ),
+              ),
+            ],
             TextField(
               controller: _address,
               focusNode: _focus,

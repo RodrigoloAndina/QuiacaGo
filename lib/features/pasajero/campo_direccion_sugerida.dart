@@ -1,3 +1,5 @@
+import '../../core/theme/tokens.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -157,14 +159,14 @@ class _CampoDireccionSugeridaState extends State<CampoDireccionSugerida> {
                 for (final result in _results.take(4))
                   ListTile(
                     dense: true,
-                    leading: const Icon(Icons.place_outlined),
+                    leading: const Icon(LucideIcons.mapPin),
                     title: Text(result.name),
                     subtitle:
                         result.address.isEmpty ? null : Text(result.address),
                     trailing: IconButton(
                       tooltip: 'Completar para seguir escribiendo',
                       onPressed: () => _complete(result),
-                      icon: const Icon(Icons.north_west),
+                      icon: const Icon(LucideIcons.arrowUpLeft),
                     ),
                     onTap: () => _select(result),
                   ),
@@ -173,8 +175,8 @@ class _CampoDireccionSugeridaState extends State<CampoDireccionSugerida> {
                   child: Padding(
                     padding: EdgeInsetsDirectional.fromSTEB(10, 6, 12, 8),
                     child: Text('Google Maps',
-                        style:
-                            TextStyle(fontSize: 12, color: Color(0xFF5E5E5E))),
+                        style: TextStyle(
+                            fontSize: 12, color: BrandColors.inkSoft)),
                   ),
                 ),
               ]),

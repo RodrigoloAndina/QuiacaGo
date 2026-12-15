@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -132,7 +133,7 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
               decoration: const InputDecoration(
                 labelText: 'Calle, altura o referencia',
                 hintText: 'Ej. Terminal de Ómnibus',
-                prefixIcon: Icon(Icons.search),
+                prefixIcon: Icon(LucideIcons.search),
                 border: OutlineInputBorder(),
               ),
               onSubmitted: (_) => _search(),
@@ -144,7 +145,7 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
             ),
             FilledButton.icon(
               onPressed: valid && !_loading ? _search : null,
-              icon: const Icon(Icons.search),
+              icon: const Icon(LucideIcons.search),
               label: const Text('Buscar en Google Maps'),
             ),
             OutlinedButton.icon(
@@ -152,7 +153,7 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
                   ? () => Navigator.pop(
                       context, DireccionElegida(_address.text.trim()))
                   : null,
-              icon: const Icon(Icons.pin_drop_outlined),
+              icon: const Icon(LucideIcons.mapPin),
               label: const Text('Marcar punto en el mapa'),
             ),
             if (_loading) const LinearProgressIndicator(),
@@ -168,7 +169,7 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
                   trailing: IconButton(
                     tooltip: 'Completar para seguir escribiendo',
                     onPressed: () => _complete(place),
-                    icon: const Icon(Icons.north_west),
+                    icon: const Icon(LucideIcons.arrowUpLeft),
                   ),
                   onTap: () => _confirmPlace(place),
                 ),

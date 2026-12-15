@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@color/launch_background" />
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/ic_launcher" />
-    </item>
+    <item android:drawable="@color/brand_surface"/>
+    <item android:width="128dp" android:height="128dp" android:gravity="center"
+        android:drawable="@drawable/cardon_splash"/>
 </layer-list>

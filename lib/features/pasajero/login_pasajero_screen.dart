@@ -1,3 +1,5 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../../core/widgets/responsive_form_body.dart';
 import 'package:go_router/go_router.dart';
@@ -136,28 +138,14 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
               Center(
                 child: Column(
                   children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF10B981),
-                        shape: BoxShape.circle,
-                      ),
-                      child:
-                          const Icon(Icons.hail, size: 40, color: Colors.white),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'QuiacaGo Pasajero',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
-                    ),
+                    const CardonLogo(size: 64),
+                    const SizedBox(height: BrandSpace.sm),
+                    const LaQuiacaGoWordmark(size: 24),
+                    const SizedBox(height: BrandSpace.sm),
+                    Text('Pasajero', style: BrandType.heading(16)),
                     const Text(
                       'Solicita Taxis Habilitados en La Quiaca',
-                      style: TextStyle(fontSize: 13, color: AppColors.outline),
+                      style: TextStyle(fontSize: 14, color: AppColors.outline),
                     ),
                   ],
                 ),
@@ -166,25 +154,21 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: BrandColors.card,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
+                    BrandShadow.card,
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'ACCESO PASAJEROS',
+                      'Acceso pasajeros',
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF10B981),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: BrandColors.success,
                         letterSpacing: 1,
                       ),
                     ),
@@ -193,19 +177,19 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
                       Container(
                         padding: const EdgeInsets.all(10),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                          color: BrandColors.danger.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline,
-                                color: Color(0xFFEF4444), size: 18),
+                            const Icon(LucideIcons.alertCircle,
+                                color: BrandColors.danger, size: 18),
                             const SizedBox(width: 8),
                             Expanded(
                                 child: Text(_errorMsg!,
                                     style: const TextStyle(
                                         fontSize: 12,
-                                        color: Color(0xFFEF4444),
+                                        color: BrandColors.danger,
                                         fontWeight: FontWeight.w600))),
                           ],
                         ),
@@ -227,8 +211,8 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
                       autocorrect: false,
                       decoration: InputDecoration(
                         labelText: 'Correo electrónico',
-                        prefixIcon: const Icon(Icons.email_outlined,
-                            color: Color(0xFF10B981)),
+                        prefixIcon: const Icon(LucideIcons.mail,
+                            color: BrandColors.success),
                         border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
@@ -239,8 +223,8 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
                       obscureText: true,
                       decoration: InputDecoration(
                         labelText: 'Contraseña de Pasajero',
-                        prefixIcon: const Icon(Icons.lock_outline,
-                            color: Color(0xFF10B981)),
+                        prefixIcon: const Icon(LucideIcons.lock,
+                            color: BrandColors.success),
                         border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
@@ -255,7 +239,7 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
                         onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                                 builder: (_) => const LegalScreen())),
-                        icon: const Icon(Icons.policy_outlined),
+                        icon: const Icon(LucideIcons.shield),
                         label: const Text('Condiciones y privacidad')),
                     const SizedBox(height: 20),
                     SizedBox(
@@ -264,15 +248,15 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
                       child: ElevatedButton(
                         onPressed: _isLoading ? null : _ingresarPasajero,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: BrandColors.success,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(40)),
                         ),
                         child: _isLoading
                             ? const CircularProgressIndicator(
-                                color: Colors.white)
+                                color: BrandColors.card)
                             : const Text(
-                                'INGRESAR A QUIACAGO PASAJERO',
+                                'Ingresar a QuiacaGo pasajero',
                                 style: TextStyle(
                                     fontSize: 14, fontWeight: FontWeight.bold),
                               ),
@@ -286,18 +270,18 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
                       height: 48,
                       child: OutlinedButton.icon(
                         onPressed: () => context.push('/registro-pasajero'),
-                        icon: const Icon(Icons.person_add,
-                            color: Color(0xFF10B981)),
+                        icon: const Icon(LucideIcons.userPlus,
+                            color: BrandColors.success),
                         label: const Text(
                           '¿Nuevo Pasajero? Registrate aquí',
                           style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              color: Color(0xFF10B981)),
+                              fontSize: 14,
+                              color: BrandColors.success),
                         ),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(
-                              color: Color(0xFF10B981), width: 1.5),
+                              color: BrandColors.success, width: 1.5),
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(40)),
                         ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../../core/widgets/responsive_form_body.dart';
 import 'package:flutter/services.dart';
@@ -110,7 +111,7 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
               content: Text('Error al registrar: $e'),
-              backgroundColor: const Color(0xFFEF4444)),
+              backgroundColor: BrandColors.danger),
         );
       }
     } finally {
@@ -140,16 +141,16 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: BrandColors.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.primary),
+          icon: const Icon(LucideIcons.arrowLeft, color: AppColors.primary),
           onPressed: () => context.go('/login-pasajero'),
         ),
         title: const Text(
           'Registro de Pasajero',
           style: TextStyle(
-              color: AppColors.primary,
+              color: BrandColors.primaryPressed,
               fontWeight: FontWeight.bold,
               fontSize: 18),
         ),
@@ -165,14 +166,14 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                 const Text(
                   'Crea tu cuenta de Pasajero',
                   style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.primary),
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: BrandColors.primaryPressed),
                 ),
                 const SizedBox(height: 4),
                 const Text(
                   'Ingresa tus datos personales para solicitar taxis habilitados en La Quiaca.',
-                  style: TextStyle(fontSize: 13, color: AppColors.outline),
+                  style: TextStyle(fontSize: 14, color: AppColors.outline),
                 ),
                 const SizedBox(height: 28),
                 TextFormField(
@@ -180,8 +181,8 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                   decoration: InputDecoration(
                     labelText: 'Nombre y Apellido completo',
                     hintText: 'Ej: María Gómez',
-                    prefixIcon: const Icon(Icons.person_outline,
-                        color: AppColors.primary),
+                    prefixIcon:
+                        const Icon(LucideIcons.user, color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
@@ -196,7 +197,7 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                   decoration: InputDecoration(
                     labelText: 'Documento Nacional de Identidad (DNI)',
                     hintText: 'Ej: 38450123',
-                    prefixIcon: const Icon(Icons.badge_outlined,
+                    prefixIcon: const Icon(LucideIcons.contact,
                         color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14)),
@@ -210,10 +211,10 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                   onTap: _seleccionarFechaNacimiento,
                   decoration: InputDecoration(
                     labelText: 'Fecha de Nacimiento',
-                    hintText: 'DD/MM/AAAA',
-                    prefixIcon: const Icon(Icons.calendar_today_outlined,
+                    hintText: 'Dd/mm/aaaa',
+                    prefixIcon: const Icon(LucideIcons.calendar,
                         color: AppColors.primary),
-                    suffixIcon: const Icon(Icons.arrow_drop_down,
+                    suffixIcon: const Icon(LucideIcons.chevronDown,
                         color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14)),
@@ -232,7 +233,7 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                   decoration: InputDecoration(
                     labelText: 'Número de Teléfono Celular',
                     hintText: '+54 3885 401234',
-                    prefixIcon: const Icon(Icons.phone_android,
+                    prefixIcon: const Icon(LucideIcons.smartphone,
                         color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14)),
@@ -245,8 +246,8 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: 'Correo electrónico',
-                    prefixIcon: const Icon(Icons.email_outlined,
-                        color: AppColors.primary),
+                    prefixIcon:
+                        const Icon(LucideIcons.mail, color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
@@ -258,8 +259,8 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                   obscureText: true,
                   decoration: InputDecoration(
                     labelText: 'Contraseña de acceso',
-                    prefixIcon: const Icon(Icons.lock_outline,
-                        color: AppColors.primary),
+                    prefixIcon:
+                        const Icon(LucideIcons.lock, color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14)),
                   ),
@@ -271,7 +272,7 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                   obscureText: true,
                   decoration: InputDecoration(
                     labelText: 'Repetir contraseña',
-                    prefixIcon: const Icon(Icons.lock_reset_outlined,
+                    prefixIcon: const Icon(LucideIcons.keyRound,
                         color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14)),
@@ -290,12 +291,13 @@ class _RegistroPasajeroScreenState extends State<RegistroPasajeroScreen> {
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
-                                color: Colors.white, strokeWidth: 2))
-                        : const Icon(Icons.arrow_forward, color: Colors.white),
+                                color: BrandColors.card, strokeWidth: 2))
+                        : const Icon(LucideIcons.arrowRight,
+                            color: BrandColors.card),
                     label: Text(
                       _isLoading
-                          ? 'CREANDO CUENTA...'
-                          : 'CREAR MI CUENTA E INGRESAR',
+                          ? 'Creando cuenta...'
+                          : 'Crear mi cuenta e ingresar',
                       style: const TextStyle(
                           fontWeight: FontWeight.bold, fontSize: 14),
                     ),

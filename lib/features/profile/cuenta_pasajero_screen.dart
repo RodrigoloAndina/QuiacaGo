@@ -1,3 +1,5 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -74,7 +76,7 @@ class _CuentaPasajeroScreenState extends State<CuentaPasajeroScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Mi cuenta')),
+        appBar: const BrandHeader(title: 'Mi cuenta'),
         body: ListView(padding: const EdgeInsets.all(20), children: [
           ListTile(
             leading: const Icon(Icons.support_agent, color: AppColors.primary),

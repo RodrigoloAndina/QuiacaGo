@@ -1,3 +1,5 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -420,13 +422,14 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
           tooltip: recogida
               ? 'Buscar dirección de recogida'
               : 'Buscar dirección de destino',
-          icon: const Icon(Icons.arrow_forward, color: AppColors.primary),
+          icon: const Icon(LucideIcons.arrowRight, color: AppColors.primary),
           onPressed: _creatingTrip
               ? null
               : () => _editarDireccion(recogida: recogida, buscarAhora: true),
         ),
-        prefixIcon: Icon(recogida ? Icons.my_location : Icons.search,
-            color: recogida ? const Color(0xFF10B981) : AppColors.primary),
+        prefixIcon: Icon(
+            recogida ? LucideIcons.locateFixed : LucideIcons.search,
+            color: recogida ? BrandColors.success : AppColors.primary),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
@@ -475,28 +478,46 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Te recogemos en:',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            Text(_pickupAddress),
-            const SizedBox(height: 12),
-            const Text('Te llevamos a:',
-                style: TextStyle(fontWeight: FontWeight.bold)),
-            Text(_destinationAddress),
-            const SizedBox(height: 16),
+            BrandCard(
+                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: BrandMapMarker(type: MapMarkerType.pickup)),
+                    title: const Text('Recogida'),
+                    subtitle: Text(_pickupAddress)),
+                const Divider(height: BrandSpace.md),
+                ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: BrandMapMarker(type: MapMarkerType.dropoff)),
+                    title: const Text('Destino'),
+                    subtitle: Text(_destinationAddress)),
+              ],
+            )),
+            const SizedBox(height: BrandSpace.md),
             Text('Total: ${TariffService.formatearMonto(precio)}',
                 style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.primary)),
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    color: BrandColors.ink)),
           ],
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('EDITAR')),
-          ElevatedButton(
+              child: const Text('Editar')),
+          BrandButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('CONFIRMAR Y PEDIR')),
+              child: const Text('Confirmar viaje')),
         ],
       ),
     );
@@ -559,7 +580,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       final detail = requestError?.toString() ?? 'Respuesta vacía de Supabase';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text('No se pudo crear el viaje: $detail'),
-        backgroundColor: Colors.red,
+        backgroundColor: BrandColors.danger,
         duration: const Duration(seconds: 10),
       ));
     }
@@ -687,7 +708,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text('CANCELAR')),
+                    child: const Text('Cancelar')),
                 ElevatedButton(
                     onPressed: () => Navigator.pop(context, true),
                     child: const Text('CERRAR SESIÓN')),
@@ -741,8 +762,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.cancel_outlined),
-        label: Text(_cancellingTrip ? 'CANCELANDO...' : 'CANCELAR VIAJE'),
+            : const Icon(LucideIcons.xCircle),
+        label: Text(_cancellingTrip ? 'Cancelando...' : 'Cancelar viaje'),
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.statusCancelled,
           side: const BorderSide(color: AppColors.statusCancelled),
@@ -818,20 +839,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         width: 44,
         height: 44,
         alignment: Alignment.center,
-        child: Container(
-          decoration: BoxDecoration(
-              color: const Color(0xFF10B981),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3))
-              ]),
-          child: const Center(
-              child:
-                  Icon(Icons.person_pin_circle, color: Colors.white, size: 26)),
-        ),
+        child: const BrandMapMarker(type: MapMarkerType.user),
       ));
     }
 
@@ -845,20 +853,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         width: 48,
         height: 48,
         alignment: Alignment.center,
-        child: Container(
-          decoration: BoxDecoration(
-              color: AppColors.primary,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.4),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4))
-              ]),
-          child: const Center(
-              child: Icon(Icons.directions_car, color: Colors.white, size: 26)),
-        ),
+        child: const BrandMapMarker(type: MapMarkerType.driver),
       ));
     }
 
@@ -870,19 +865,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         width: 44,
         height: 44,
         alignment: Alignment.center,
-        child: Container(
-          decoration: BoxDecoration(
-              color: const Color(0xFFEF4444),
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3))
-              ]),
-          child: const Center(
-              child: Icon(Icons.location_on, color: Colors.white, size: 26)),
-        ),
+        child: const BrandMapMarker(type: MapMarkerType.dropoff),
       ));
     }
 
@@ -980,7 +963,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                       Polyline(
                         points: _rutaViaje,
                         strokeWidth: 4,
-                        color: AppColors.primary.withValues(alpha: 0.7),
+                        color: BrandColors.primary,
                         strokeCap: StrokeCap.round,
                         strokeJoin: StrokeJoin.round,
                       ),
@@ -1005,18 +988,13 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                           width: 32,
                           height: 32,
                           decoration: BoxDecoration(
-                              color: Colors.black,
+                              color: BrandColors.ink,
                               shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                    color: Colors.black.withValues(alpha: 0.3),
-                                    blurRadius: 10,
-                                    offset: const Offset(0, 4))
-                              ]),
+                              boxShadow: [BrandShadow.card]),
                           child: const Center(
-                              child: Icon(Icons.square,
-                                  color: Colors.white, size: 12))),
-                      Container(width: 3, height: 22, color: Colors.black),
+                              child: Icon(LucideIcons.square,
+                                  color: BrandColors.card, size: 12))),
+                      Container(width: 3, height: 22, color: BrandColors.ink),
                     ],
                   ),
                 ),
@@ -1031,17 +1009,13 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               left: 16,
               child: Container(
                 decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: BrandColors.card,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3))
-                    ]),
+                    boxShadow: [BrandShadow.card]),
                 child: IconButton(
                   tooltip: 'Volver a configurar el viaje',
-                  icon: const Icon(Icons.arrow_back, color: Colors.black),
+                  icon:
+                      const Icon(LucideIcons.arrowLeft, color: BrandColors.ink),
                   onPressed: () => setState(() {
                     _isPanelMinimized = false;
                     _selectingPickup = false;
@@ -1057,16 +1031,12 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               top: 104,
               child: Container(
                 decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: BrandColors.card,
                     shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.15),
-                          blurRadius: 10,
-                          offset: const Offset(0, 3))
-                    ]),
+                    boxShadow: [BrandShadow.card]),
                 child: IconButton(
-                    icon: const Icon(Icons.my_location, color: Colors.black),
+                    icon: const Icon(LucideIcons.locateFixed,
+                        color: BrandColors.ink),
                     onPressed: () async {
                       if (_selectingPickup) {
                         final current =
@@ -1100,10 +1070,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                 _isPanelMinimized && _estado == EstadoPasajero.inicio ? 76 : 16,
             child: Container(
               decoration: const BoxDecoration(
-                  color: Colors.white, shape: BoxShape.circle),
+                  color: BrandColors.card, shape: BoxShape.circle),
               child: PopupMenuButton<String>(
                 tooltip: 'Mi cuenta y ayuda',
-                icon: const Icon(Icons.account_circle_outlined,
+                icon: const Icon(LucideIcons.userCircle,
                     color: AppColors.primary),
                 onSelected: (value) {
                   if (value == 'account') context.push('/cuenta-pasajero');
@@ -1137,26 +1107,21 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: BrandColors.card,
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.1),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2))
-                    ]),
+                    boxShadow: [BrandShadow.card]),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.local_taxi,
+                    const Icon(LucideIcons.car,
                         color: AppColors.primary, size: 18),
                     const SizedBox(width: 6),
                     Text(
                         '$_availableDrivers disponible${_availableDrivers == 1 ? "" : "s"}',
                         style: const TextStyle(
-                            fontSize: 13,
+                            fontSize: 14,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.primary)),
+                            color: BrandColors.primaryPressed)),
                   ],
                 ),
               ),
@@ -1194,11 +1159,11 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       children: [
         panel,
         Material(
-          color: Colors.white,
+          color: BrandColors.card,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: OutlinedButton.icon(
-              icon: const Icon(Icons.person_outline),
+              icon: const Icon(LucideIcons.user),
               label: const Text('Ver perfil del chofer'),
               onPressed: () => Navigator.of(context).push<void>(
                 MaterialPageRoute(
@@ -1219,14 +1184,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
           return Container(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
             decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-                boxShadow: [
-                  BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 20,
-                      offset: Offset(0, -6))
-                ]),
+                color: BrandColors.card,
+                borderRadius:
+                    BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+                boxShadow: [BrandShadow.card]),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -1234,7 +1195,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                     width: 36,
                     height: 4,
                     decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: BrandColors.border,
                         borderRadius: BorderRadius.circular(2))),
                 const SizedBox(height: 14),
                 Text(
@@ -1244,19 +1205,19 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                     style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black)),
+                        color: BrandColors.ink)),
                 const SizedBox(height: 4),
                 const Text('Arrastra el mapa para mover el marcador',
                     style: TextStyle(
                         fontSize: 14,
-                        color: Colors.black54,
+                        color: BrandColors.border,
                         fontWeight: FontWeight.w500)),
                 const SizedBox(height: 16),
                 Container(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                   decoration: BoxDecoration(
-                      color: const Color(0xFFF3F4F6),
+                      color: BrandColors.surface,
                       borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
@@ -1264,7 +1225,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                           width: 14,
                           height: 14,
                           decoration: const BoxDecoration(
-                              color: Colors.black, shape: BoxShape.rectangle)),
+                              color: BrandColors.ink,
+                              shape: BoxShape.rectangle)),
                       const SizedBox(width: 12),
                       Expanded(
                           child: Text(
@@ -1272,9 +1234,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                                   ? _pickupAddress
                                   : _destinationAddress,
                               style: const TextStyle(
-                                  fontSize: 15,
+                                  fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Colors.black),
+                                  color: BrandColors.ink),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis)),
                     ],
@@ -1289,18 +1251,18 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                         ? null
                         : _confirmarPuntoDelMapa,
                     style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
+                        backgroundColor: BrandColors.ink,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12))),
                     child: Text(
                         _selectingPickup
-                            ? 'CONFIRMAR RECOGIDA'
-                            : 'CONFIRMAR DESTINO',
+                            ? 'Confirmar recogida'
+                            : 'Confirmar destino',
                         style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white)),
+                            color: BrandColors.card)),
                   ),
                 ),
               ],
@@ -1311,14 +1273,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(20),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1332,7 +1290,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               const SizedBox(height: 10),
               _campoDireccion(recogida: true),
               TextButton.icon(
-                icon: const Icon(Icons.pin_drop_outlined),
+                icon: const Icon(LucideIcons.mapPin),
                 label: const Text('Elegir recogida en el mapa o por GPS'),
                 onPressed: _creatingTrip
                     ? null
@@ -1349,10 +1307,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                   Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('TARIFA DIURNA',
+                        const Text('Tarifa diurna',
                             style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
                                 color: AppColors.outline)),
                         Text(descTarifa,
                             style: const TextStyle(
@@ -1362,39 +1320,29 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                       ]),
                   Text(TariffService.formatearMonto(precio),
                       style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.primary)),
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
+                          color: BrandColors.primaryPressed)),
                 ],
               ),
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                height: 54,
-                child: ElevatedButton.icon(
-                  onPressed: _creatingTrip ? null : _confirmarSolicitud,
-                  icon: _creatingTrip
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.local_taxi,
-                          color: Colors.white, size: 22),
-                  label: Text(
-                      _creatingTrip
-                          ? 'ENVIANDO SOLICITUD...'
+                height: 56,
+                child: BrandButton(
+                  height: 56,
+                  onPressed: _creatingTrip
+                      ? null
+                      : _destinationConfirmed
+                          ? _confirmarSolicitud
+                          : () => _editarDireccion(recogida: false, buscarAhora: true),
+                  child: Text(_creatingTrip
+                      ? 'Enviando solicitud…'
+                      : !_destinationConfirmed
+                          ? '¿A dónde vas?'
                           : !_pickupConfirmed
-                              ? 'ELEGIR DÓNDE ME RECOGEN'
-                              : !_destinationConfirmed
-                                  ? 'BUSCAR DESTINO'
-                                  : 'REVISAR Y CONFIRMAR (${TariffService.formatearMonto(precio)})',
-                      style: const TextStyle(
-                          fontSize: 15, fontWeight: FontWeight.bold)),
-                  style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18))),
+                              ? 'Elegir recogida'
+                              : 'Revisar viaje'),
                 ),
               ),
             ],
@@ -1405,14 +1353,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(24),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -1424,7 +1368,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               const SizedBox(height: 16),
               const Text('Buscando taxi habilitado...',
                   style: TextStyle(
-                      fontSize: 17,
+                      fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: AppColors.textPrimary)),
               const SizedBox(height: 6),
@@ -1446,24 +1390,15 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(children: [
-                Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: const BoxDecoration(
-                        color: AppColors.primary, shape: BoxShape.circle),
-                    child: const Icon(Icons.directions_car,
-                        color: Colors.white, size: 28)),
+                const BrandAvatar(verified: true, size: 40),
                 const SizedBox(width: 14),
                 Expanded(
                     child: Column(
@@ -1472,7 +1407,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                       const Text('TU TAXI ESTÁ EN CAMINO',
                           style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.statusAvailable)),
                       Text(_viajeActual?.vehicleInfo ?? '',
                           style: const TextStyle(
@@ -1481,7 +1416,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                               color: AppColors.textPrimary)),
                       Text('Conductor: ${_viajeActual?.driverName ?? ""}',
                           style: const TextStyle(
-                              fontSize: 13, color: AppColors.textSecondary)),
+                              fontSize: 14, color: AppColors.textSecondary)),
+                      if (_viajeActual case final trip?)
+                        _AssignedDriverRating(
+                            key: ValueKey(trip.id), tripId: trip.id),
                     ])),
               ]),
               const SizedBox(height: 16),
@@ -1498,18 +1436,14 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle,
+              const Icon(LucideIcons.checkCircle2,
                   color: AppColors.statusAvailable, size: 40),
               const SizedBox(height: 10),
               const Text('TU TAXI LLEGÓ',
@@ -1535,8 +1469,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                         children: [
                           Text('CÓDIGO PIN',
                               style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
                                   color: AppColors.outline)),
                           Text('Decile este código al taxista',
                               style: TextStyle(
@@ -1545,9 +1479,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                         ]),
                     Text(_viajeActual?.pinCode ?? '----',
                         style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w900,
-                            color: AppColors.primary,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w700,
+                            color: BrandColors.primaryPressed,
                             letterSpacing: 6)),
                   ],
                 ),
@@ -1566,23 +1500,19 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('EN VIAJE',
+                  const Text('En viaje',
                       style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.statusAvailable)),
                   Text(_destinoCtrl.text,
                       style: const TextStyle(
@@ -1595,8 +1525,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                         _viajeActual?.fareAmount ?? precio),
                     style: const TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary)),
+                        fontWeight: FontWeight.w700,
+                        color: BrandColors.primaryPressed)),
               ]),
             ],
           ),
@@ -1606,18 +1536,14 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.flag_circle, color: AppColors.primary, size: 46),
+            const Icon(LucideIcons.flag, color: AppColors.primary, size: 46),
             const SizedBox(height: 10),
-            const Text('LLEGASTE A DESTINO',
+            const Text('Llegaste a destino',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const Text(
                 'Decile este segundo código al conductor para cerrar el viaje.',
@@ -1632,13 +1558,13 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                     borderRadius: BorderRadius.circular(16)),
                 child: Text(_viajeActual?.finishCode ?? '----',
                     style: const TextStyle(
-                        fontSize: 30,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                        color: BrandColors.primaryPressed,
                         letterSpacing: 8))),
             const SizedBox(height: 8),
             const Text('Código de un solo uso',
-                style: TextStyle(fontSize: 11, color: AppColors.outline)),
+                style: TextStyle(fontSize: 12, color: AppColors.outline)),
             if (_viajeActual?.finishCode == '----')
               TextButton(
                   onPressed: _refreshTripCodes,
@@ -1650,18 +1576,14 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.payments_outlined,
+            const Icon(LucideIcons.banknote,
                 color: AppColors.statusAvailable, size: 48),
-            const Text('PAGO EN EFECTIVO',
+            const Text('Pago en efectivo',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(
@@ -1669,8 +1591,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                     _viajeActual?.fareAmount ?? precio),
                 style: const TextStyle(
                     fontSize: 32,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.primary)),
+                    fontWeight: FontWeight.w700,
+                    color: BrandColors.primaryPressed)),
             const Text(
                 'Entregá el importe al conductor y confirmá únicamente después del pago.',
                 textAlign: TextAlign.center,
@@ -1688,10 +1610,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.check_circle_outline),
+                              strokeWidth: 2, color: BrandColors.card))
+                      : const Icon(LucideIcons.checkCircle2),
                   label: Text(_confirmingPayment
-                      ? 'CONFIRMANDO...'
+                      ? 'Confirmando...'
                       : _viajeActual?.passengerPaidAt != null
                           ? 'ESPERANDO CONFIRMACIÓN DEL CHOFER'
                           : 'YA ENTREGUÉ EL EFECTIVO'),
@@ -1706,25 +1628,21 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.report_problem_outlined,
+            const Icon(LucideIcons.alertTriangle,
                 color: AppColors.statusPending, size: 48),
             const Text('PAGO EN REVISIÓN',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(TariffService.formatearMonto(amount),
                 style: const TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.w900,
-                    color: AppColors.primary)),
+                    fontSize: 32,
+                    fontWeight: FontWeight.w700,
+                    color: BrandColors.primaryPressed)),
             const Text(
                 'El conductor informó que no recibió el pago. No podrás pedir otro viaje hasta que soporte revise el caso.',
                 textAlign: TextAlign.center,
@@ -1734,13 +1652,13 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: () => context.push('/soporte-pasajero'),
-                icon: const Icon(Icons.support_agent_outlined),
-                label: const Text('CONTACTAR A SOPORTE'),
+                icon: const Icon(LucideIcons.headphones),
+                label: const Text('Contactar a soporte'),
               ),
             ),
             TextButton.icon(
               onPressed: _checkPaymentDispute,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(LucideIcons.refreshCw),
               label: const Text('VERIFICAR RESOLUCIÓN'),
             ),
           ]),
@@ -1750,18 +1668,14 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.check_circle,
+              const Icon(LucideIcons.checkCircle2,
                   color: AppColors.statusAvailable, size: 48),
               const SizedBox(height: 10),
               const Text('Viaje Finalizado',
@@ -1772,13 +1686,13 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               Text(
                   'Monto: ${TariffService.formatearMonto(_viajeActual?.fareAmount ?? precio)}',
                   style: const TextStyle(
-                      fontSize: 13, color: AppColors.textSecondary)),
+                      fontSize: 14, color: AppColors.textSecondary)),
               const SizedBox(height: 18),
               if (!_ratingSubmitted) ...[
                 const Divider(),
                 const Text('¿Cómo estuvo tu viaje?',
                     style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                        TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 const Text('Tu opinión ayuda a mejorar el servicio.',
                     style: TextStyle(
@@ -1794,8 +1708,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                           ? null
                           : () => setState(() => _rating = value),
                       icon: Icon(
-                        value <= _rating ? Icons.star : Icons.star_border,
-                        color: const Color(0xFFF59E0B),
+                        value <= _rating ? LucideIcons.star : LucideIcons.star,
+                        color: BrandColors.warningText,
                         size: 34,
                       ),
                     );
@@ -1813,7 +1727,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                         'Puede aparecer sin tu nombre en el perfil. Evitá datos personales.',
                     helperMaxLines: 2,
                     hintText: 'Contanos qué salió bien o qué podemos mejorar',
-                    prefixIcon: Icon(Icons.chat_bubble_outline),
+                    prefixIcon: Icon(LucideIcons.messageCircle),
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -1824,27 +1738,27 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
-                              strokeWidth: 2, color: Colors.white))
-                      : const Icon(Icons.send_outlined),
+                              strokeWidth: 2, color: BrandColors.card))
+                      : const Icon(LucideIcons.send),
                   label: Text(_submittingRating
-                      ? 'ENVIANDO...'
+                      ? 'Enviando...'
                       : 'ENVIAR CALIFICACIÓN'),
                 ),
                 TextButton(
                   onPressed: _submittingRating ? null : _volverAlInicio,
-                  child: const Text('OMITIR POR AHORA'),
+                  child: const Text('Omitir por ahora'),
                 ),
               ] else ...[
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFECFDF5),
+                    color: BrandColors.successSoft,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.check_circle,
+                      Icon(LucideIcons.checkCircle2,
                           color: AppColors.statusAvailable),
                       SizedBox(width: 8),
                       Text('Calificación enviada',
@@ -1855,7 +1769,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: _volverAlInicio,
-                  child: const Text('PEDIR OTRO VIAJE'),
+                  child: const Text('Pedir otro viaje'),
                 ),
               ],
             ],
@@ -1866,18 +1780,14 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         return Container(
           padding: const EdgeInsets.all(22),
           decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              boxShadow: [
-                BoxShadow(
-                    color: Colors.black12,
-                    blurRadius: 20,
-                    offset: Offset(0, -6))
-              ]),
+              color: BrandColors.card,
+              borderRadius:
+                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
+              boxShadow: [BrandShadow.card]),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.cancel_outlined,
+              const Icon(LucideIcons.xCircle,
                   color: AppColors.statusCancelled, size: 44),
               const SizedBox(height: 10),
               const Text('Viaje Cancelado',
@@ -1899,7 +1809,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                     backgroundColor: AppColors.primary,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14))),
-                child: const Text('VOLVER AL INICIO',
+                child: const Text('Volver al inicio',
                     style: TextStyle(fontWeight: FontWeight.bold)),
               ),
             ],
@@ -1907,4 +1817,32 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         );
     }
   }
+}
+
+class _AssignedDriverRating extends StatefulWidget {
+  const _AssignedDriverRating({super.key, required this.tripId});
+  final String tripId;
+
+  @override
+  State<_AssignedDriverRating> createState() => _AssignedDriverRatingState();
+}
+
+class _AssignedDriverRatingState extends State<_AssignedDriverRating> {
+  late final Future<num?> _rating = _load();
+
+  Future<num?> _load() async {
+    final data = await SupabaseService()
+        .client
+        .rpc('get_trip_driver_profile', params: {'p_trip_id': widget.tripId});
+    return data is Map ? data['average_rating'] as num? : null;
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<num?>(
+      future: _rating,
+      builder: (context, snapshot) {
+        final rating = snapshot.data;
+        if (rating == null) return const SizedBox.shrink();
+        return RatingStars(value: rating);
+      });
 }

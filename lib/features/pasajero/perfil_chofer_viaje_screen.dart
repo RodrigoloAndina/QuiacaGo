@@ -1,6 +1,7 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 
-import '../../core/theme/app_colors.dart';
 import '../../core/widgets/responsive_form_body.dart';
 import '../../services/supabase_service.dart';
 
@@ -27,7 +28,7 @@ class _PerfilChoferViajeScreenState extends State<PerfilChoferViajeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Perfil del chofer')),
+        appBar: const BrandHeader(title: 'Perfil del chofer'),
         body: ResponsiveFormBody(
           child: FutureBuilder<Map<String, dynamic>?>(
             future: _profile,
@@ -83,7 +84,9 @@ class _DriverProfileDetails extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const CircleAvatar(child: Icon(Icons.person_outline)),
+                const BrandAvatar(verified: true),
+                const SizedBox(height: 8),
+                const BrandBadge(label: 'Chofer habilitado'),
                 const SizedBox(height: 8),
                 Text(name, style: Theme.of(context).textTheme.headlineSmall),
                 if (vehicle != null && vehicle.isNotEmpty) Text(vehicle),
@@ -91,7 +94,7 @@ class _DriverProfileDetails extends StatelessWidget {
                 if (taxiNumber != null) Text('Móvil $taxiNumber'),
                 const Divider(),
                 Row(children: [
-                  const Icon(Icons.star, size: 20, color: AppColors.primary),
+                  if (average != null) RatingStars(value: average),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(average == null
@@ -113,7 +116,7 @@ class _DriverProfileDetails extends StatelessWidget {
         for (final entry in comments)
           Card(
             child: ListTile(
-              leading: const Icon(Icons.format_quote),
+              leading: const Icon(LucideIcons.quote),
               title: Text(entry['comment'] as String),
               subtitle: Text('${entry['rating']} de 5 estrellas'),
             ),

@@ -1,10 +1,13 @@
 import 'dart:async';
+import 'package:flutter/widgets.dart';
 import 'package:latlong2/latlong.dart';
+import 'current_trip_session.dart';
 import 'driver_location_service.dart';
 import 'driver_background_service.dart';
 import 'driver_session_service.dart';
 import 'location_service.dart';
 import 'screen_awake_service.dart';
+import 'runtime_policy.dart';
 
 class DriverTrackingService {
   static final DriverTrackingService _instance = DriverTrackingService._();
@@ -13,6 +16,9 @@ class DriverTrackingService {
 
   StreamSubscription<LatLng>? _subscription;
   Timer? _timer;
+  Timer? _movementTimer;
+  Future<bool>? _writeInFlight;
+  final _lastMovementWrite = Stopwatch();
   LatLng? _latest;
   bool get isRunning => _timer != null;
   static String? lastStartError;
@@ -35,11 +41,13 @@ class DriverTrackingService {
       return false;
     }
     if (!await _publish()) return false;
-    _subscription =
-        LocationService.getRealtimeLocationStream().listen((p) => _latest = p);
-    // Diez segundos mantiene al conductor dentro de la ventana activa de
-    // veinte segundos sin duplicar escrituras innecesarias en Supabase.
-    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _publish());
+    _subscription = LocationService.getRealtimeLocationStream().listen((p) {
+      if (p == _latest) return;
+      _latest = p;
+      _scheduleMovementPublish();
+    });
+    _timer =
+        Timer.periodic(AppRuntimePolicy.locationHeartbeat, (_) => _publish());
     await DriverBackgroundService.start();
     await ScreenAwakeService.enable();
     return true;
@@ -53,11 +61,43 @@ class DriverTrackingService {
     return _publish();
   }
 
+  bool get _hasActiveTrip => const {'accepted', 'arrived', 'in_progress'}
+      .contains(CurrentTripSession().currentTrip?.status);
+
+  bool get _publishMovementInForeground =>
+      _hasActiveTrip &&
+      WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+
+  Future<void> publishOnAssignment() async {
+    if (!isRunning || !_hasActiveTrip) return;
+    // The GPS stream already has a position. Do not wait for a new fix to
+    // send the first update for the accepted trip.
+    await _writeInFlight;
+    if (isRunning && _hasActiveTrip) await _publish();
+  }
+
+  void _scheduleMovementPublish() {
+    if (!_publishMovementInForeground || _movementTimer != null) return;
+    const minimumInterval = Duration(seconds: 3);
+    final remaining = minimumInterval - _lastMovementWrite.elapsed;
+    _movementTimer =
+        Timer(remaining.isNegative ? Duration.zero : remaining, () async {
+      await _writeInFlight;
+      _movementTimer = null;
+      if (isRunning && _publishMovementInForeground) await _publish();
+    });
+  }
+
   Future<bool> _publish() async {
+    final inFlight = _writeInFlight;
+    if (inFlight != null) return inFlight;
     final p = _latest;
     final session = DriverSessionService();
     if (p == null || session.id.isEmpty) return false;
-    return DriverLocationService.publicarUbicacion(
+    _lastMovementWrite
+      ..reset()
+      ..start();
+    final write = DriverLocationService.publicarUbicacion(
       driverId: session.id,
       latitude: p.latitude,
       longitude: p.longitude,
@@ -65,15 +105,24 @@ class DriverTrackingService {
       vehicleInfo: session.vehicleInfo,
       plate: session.plate,
     );
+    _writeInFlight = write;
+    try {
+      return await write;
+    } finally {
+      _writeInFlight = null;
+    }
   }
 
   Future<void> stop() async {
     _timer?.cancel();
     _timer = null;
+    _movementTimer?.cancel();
+    _movementTimer = null;
     await _subscription?.cancel();
     _subscription = null;
     await DriverBackgroundService.stop();
     await ScreenAwakeService.disable();
+    await _writeInFlight;
     final id = DriverSessionService().id;
     if (id.isNotEmpty) await DriverLocationService.desconectar(id);
   }

@@ -1,0 +1,16 @@
+{
+  "supabaseUrl": "https://REEMPLAZAR.supabase.co",
+  "supabasePublishableKey": "REEMPLAZAR",
+  "legalOperator": "REEMPLAZAR",
+  "legalAddress": "REEMPLAZAR",
+  "legalEmail": "REEMPLAZAR",
+  "legalPhone": "REEMPLAZAR",
+  "routingUrl": "https://REEMPLAZAR",
+  "mapTileUrl": "https://REEMPLAZAR/{z}/{x}/{y}.png",
+  "mapTileAttribution": "REEMPLAZAR",
+  "privacyPolicyUrl": "https://REEMPLAZAR",
+  "accountDeletionUrl": "https://REEMPLAZAR",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "nativeGoogleMaps": false
+}

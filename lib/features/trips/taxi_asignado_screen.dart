@@ -16,6 +16,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/widgets/map_bottom_panel.dart';
 import '../../core/widgets/google_pilot_map.dart';
 import '../../services/supabase_service.dart';
+import '../../services/map_tile_service.dart';
 import 'cancellation_dialog.dart';
 
 class TaxiAsignadoScreen extends StatefulWidget {
@@ -141,7 +142,16 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
   }
 
   Future<void> _hacerLlamada() async {
-    final phone = CurrentTripSession().currentTrip?.passengerPhone ?? '';
+    final trip = CurrentTripSession().currentTrip;
+    if (trip == null) return;
+    final contact = await TripService.preferenciasContacto(trip.id);
+    final phone = contact?['phone']?.toString() ?? '';
+    if (phone.isEmpty) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('El pasajero no comparte su teléfono.')));
+      return;
+    }
     final Uri url = Uri(scheme: 'tel', path: phone);
     if (await canLaunchUrl(url)) {
       await launchUrl(url);
@@ -150,10 +160,18 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
 
   Future<void> _abrirWhatsApp() async {
     final trip = CurrentTripSession().currentTrip;
+    if (trip == null) return;
+    final contact = await TripService.preferenciasContacto(trip.id);
     final phone =
-        (trip?.passengerPhone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+        (contact?['phone']?.toString() ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    if (contact?['whatsapp_enabled'] != true || phone.isEmpty) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('El pasajero no habilitó WhatsApp.')));
+      return;
+    }
     final message =
-        'Hola ${trip?.passengerName ?? 'pasajero'}, soy tu conductor de QuiacaGo. Estoy en camino a $_pickupAddress.';
+        'Hola ${trip.passengerName}, soy tu conductor de QuiacaGo. Estoy en camino a $_pickupAddress.';
     final Uri url = Uri.https('wa.me', '/$phone', {'text': message});
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -237,11 +255,11 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: MapTileService.urlTemplate,
                   userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
                 ),
                 const RichAttributionWidget(attributions: [
-                  TextSourceAttribution('© OpenStreetMap contributors'),
+                  TextSourceAttribution(MapTileService.attribution),
                 ]),
                 // Línea de Ruta Neón OSRM alineada 100% sobre el asfalto de las calles
                 if (_rutaPuntos.isNotEmpty)
@@ -265,7 +283,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       height: 44,
                       alignment: Alignment.center,
                       child: Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: BrandColors.secondary,
                           shape: BoxShape.circle,
                           boxShadow: [
@@ -283,7 +301,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       height: 44,
                       alignment: Alignment.center,
                       child: Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: BrandColors.success,
                           shape: BoxShape.circle,
                           boxShadow: [
@@ -310,7 +328,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
               decoration: BoxDecoration(
                 color: BrandColors.ink,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
+                boxShadow: const [
                   BrandShadow.card,
                 ],
               ),
@@ -415,7 +433,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                 decoration: BoxDecoration(
                   color: BrandColors.card,
                   borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
+                  boxShadow: const [
                     BrandShadow.card,
                   ],
                 ),

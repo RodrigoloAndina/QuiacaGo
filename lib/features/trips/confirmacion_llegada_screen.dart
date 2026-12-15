@@ -9,6 +9,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/map_bottom_panel.dart';
 import '../../core/widgets/google_pilot_map.dart';
 import '../../services/supabase_service.dart';
+import '../../services/map_tile_service.dart';
 
 import '../../services/current_trip_session.dart';
 import '../../services/location_service.dart';
@@ -91,7 +92,16 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
   }
 
   Future<void> _hacerLlamada() async {
-    final phone = CurrentTripSession().currentTrip?.passengerPhone ?? '';
+    final trip = CurrentTripSession().currentTrip;
+    if (trip == null) return;
+    final contact = await TripService.preferenciasContacto(trip.id);
+    final phone = contact?['phone']?.toString() ?? '';
+    if (phone.isEmpty) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('El pasajero no comparte su teléfono.')));
+      return;
+    }
     final Uri url = Uri(scheme: 'tel', path: phone);
     if (await canLaunchUrl(url)) {
       await launchUrl(url);
@@ -99,11 +109,19 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
   }
 
   Future<void> _abrirWhatsApp() async {
-    final name = CurrentTripSession().currentTrip?.passengerName ?? 'Pasajero';
-    final addr =
-        CurrentTripSession().currentTrip?.pickupAddress ?? 'su ubicación';
-    final phone = (CurrentTripSession().currentTrip?.passengerPhone ?? '')
-        .replaceAll(RegExp(r'[^0-9]'), '');
+    final trip = CurrentTripSession().currentTrip;
+    if (trip == null) return;
+    final contact = await TripService.preferenciasContacto(trip.id);
+    final name = trip.passengerName;
+    final addr = trip.pickupAddress;
+    final phone =
+        (contact?['phone']?.toString() ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    if (contact?['whatsapp_enabled'] != true || phone.isEmpty) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('El pasajero no habilitó WhatsApp.')));
+      return;
+    }
     final Uri url = Uri.https('wa.me', '/$phone', {
       'text':
           'Hola $name, soy tu conductor de QuiacaGo. Ya estoy afuera esperándote en $addr.',
@@ -185,11 +203,11 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: MapTileService.urlTemplate,
                   userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
                 ),
                 const RichAttributionWidget(attributions: [
-                  TextSourceAttribution('© OpenStreetMap contributors'),
+                  TextSourceAttribution(MapTileService.attribution),
                 ]),
                 MarkerLayer(
                   markers: [
@@ -223,7 +241,7 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                 decoration: BoxDecoration(
                   color: BrandColors.card,
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
+                  boxShadow: const [
                     BrandShadow.card,
                   ],
                 ),

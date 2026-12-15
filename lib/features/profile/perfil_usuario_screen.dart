@@ -2,6 +2,7 @@ import '../../core/widgets/brand.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../services/auth_service.dart';
@@ -10,6 +11,7 @@ import '../../services/driver_document_rules.dart';
 import '../../services/driver_session_service.dart';
 import '../../services/trip_service.dart';
 import '../../services/account_service.dart';
+import '../../services/supabase_service.dart';
 
 class PerfilUsuarioScreen extends StatefulWidget {
   const PerfilUsuarioScreen({super.key});
@@ -27,13 +29,12 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
   String? _documentsError;
   List<Map<String, dynamic>> _ratings = const [];
   List<Map<String, dynamic>> _documents = const [];
+  Map<String, dynamic> _ratingSummary = const {};
 
-  double get _average {
-    if (_ratings.isEmpty) return 0;
-    final total = _ratings.fold<int>(
-        0, (sum, row) => sum + ((row['rating'] as num?)?.toInt() ?? 0));
-    return total / _ratings.length;
-  }
+  double get _average =>
+      (_ratingSummary['average_rating'] as num?)?.toDouble() ?? 0;
+  int get _ratingCount =>
+      (_ratingSummary['rating_count'] as num?)?.toInt() ?? 0;
 
   @override
   void initState() {
@@ -53,7 +54,12 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
     try {
       final ratings = await TripService.obtenerCalificacionesConductor(
           DriverSessionService().id);
-      if (mounted) setState(() => _ratings = ratings);
+      final summary = await TripService.resumenCalificacionesConductor();
+      if (mounted)
+        setState(() {
+          _ratings = ratings;
+          _ratingSummary = summary;
+        });
     } catch (_) {
       if (mounted)
         setState(() => _ratingsError = 'No pudimos cargar las calificaciones.');
@@ -438,9 +444,9 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
           RatingStars(value: _average),
           const SizedBox(width: 5),
           Text(
-            _ratings.isEmpty
+            _ratingCount == 0
                 ? 'Sin calificaciones todavía'
-                : '${_average.toStringAsFixed(1)} · ${_ratings.length} ${_ratings.length == 1 ? 'viaje' : 'viajes'}',
+                : '${_average.toStringAsFixed(1)} · $_ratingCount ${_ratingCount == 1 ? 'viaje' : 'viajes'}',
             style: const TextStyle(
                 color: AppColors.textPrimary, fontWeight: FontWeight.w700),
           ),
@@ -532,12 +538,24 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
 
   Future<void> _editProfile() async {
     final session = DriverSessionService();
+    final existing = await AuthService().currentProfile() ?? {};
     final formKey = GlobalKey<FormState>();
     final name = TextEditingController(text: session.fullName);
     final phone = TextEditingController(text: session.phone);
     final vehicle = TextEditingController(text: session.vehicleInfo);
     final plate = TextEditingController(text: session.plate);
     final taxiNumber = TextEditingController(text: session.taxiNumber);
+    final make =
+        TextEditingController(text: existing['vehicle_make']?.toString() ?? '');
+    final model = TextEditingController(
+        text: existing['vehicle_model']?.toString() ?? '');
+    final color = TextEditingController(
+        text: existing['vehicle_color']?.toString() ?? '');
+    final year =
+        TextEditingController(text: existing['vehicle_year']?.toString() ?? '');
+    XFile? selectedPhoto;
+    bool sharePhone = existing['share_phone_with_trip_partner'] == true;
+    bool whatsappEnabled = existing['whatsapp_contact_enabled'] == true;
 
     final save = await showModalBottomSheet<bool>(
       context: context,
@@ -567,6 +585,78 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
                     ? 'Ingresá tu nombre completo.'
                     : null,
               ),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                    child: TextFormField(
+                        controller: make,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(labelText: 'Marca'),
+                        validator: (v) => (v?.trim().length ?? 0) < 2
+                            ? 'Ingresá la marca.'
+                            : null)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: TextFormField(
+                        controller: model,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(labelText: 'Modelo'),
+                        validator: (v) => (v?.trim().isEmpty ?? true)
+                            ? 'Ingresá el modelo.'
+                            : null)),
+              ]),
+              const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                    child: TextFormField(
+                        controller: color,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(labelText: 'Color'))),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: TextFormField(
+                        controller: year,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Año'),
+                        validator: (v) {
+                          if (v == null || v.isEmpty) return null;
+                          final n = int.tryParse(v);
+                          final max = DateTime.now().year + 1;
+                          return n == null || n < 1980 || n > max
+                              ? 'Año inválido.'
+                              : null;
+                        })),
+              ]),
+              const SizedBox(height: 12),
+              StatefulBuilder(
+                  builder: (context, setLocal) => OutlinedButton.icon(
+                      onPressed: () async {
+                        selectedPhoto = await ImagePicker().pickImage(
+                            source: ImageSource.gallery,
+                            imageQuality: 82,
+                            maxWidth: 1400);
+                        setLocal(() {});
+                      },
+                      icon: const Icon(LucideIcons.camera),
+                      label: Text(selectedPhoto == null
+                          ? 'ELEGIR FOTO DEL VEHÍCULO'
+                          : 'FOTO DEL VEHÍCULO SELECCIONADA'))),
+              StatefulBuilder(
+                  builder: (context, setLocal) => Column(children: [
+                        SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Compartir mi teléfono'),
+                            subtitle: const Text(
+                                'Solo se comparte con el pasajero de un viaje aceptado.'),
+                            value: sharePhone,
+                            onChanged: (v) => setLocal(() => sharePhone = v)),
+                        SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Permitir contacto por WhatsApp'),
+                            value: whatsappEnabled,
+                            onChanged: (v) =>
+                                setLocal(() => whatsappEnabled = v)),
+                      ])),
               const SizedBox(height: 12),
               TextFormField(
                 controller: phone,
@@ -638,6 +728,10 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
       vehicle.dispose();
       plate.dispose();
       taxiNumber.dispose();
+      make.dispose();
+      model.dispose();
+      color.dispose();
+      year.dispose();
       return;
     }
     final vehicleChanged = vehicle.text.trim() != session.vehicleInfo.trim() ||
@@ -652,14 +746,50 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
         plate: plate.text,
         taxiNumber: taxiNumber.text,
       );
+      String? photoPath = existing['vehicle_photo_path']?.toString();
+      final oldPhotoPath = photoPath;
+      if (selectedPhoto != null) {
+        final userId = SupabaseService().client.auth.currentUser!.id;
+        photoPath =
+            '$userId/vehicle_${DateTime.now().microsecondsSinceEpoch}.${selectedPhoto!.name.split('.').last.toLowerCase()}';
+        await SupabaseService()
+            .client
+            .storage
+            .from('driver-vehicle-photos')
+            .uploadBinary(photoPath, await selectedPhoto!.readAsBytes());
+      }
+      final vehicleResult = await AuthService().updateDriverVehicle(
+        make: make.text.isEmpty ? 'Taxi' : make.text,
+        model: model.text.isEmpty ? vehicle.text : model.text,
+        color: color.text,
+        year: int.tryParse(year.text),
+        plate: plate.text,
+        taxiNumber: taxiNumber.text,
+        photoPath: photoPath,
+        sharePhone: sharePhone,
+        whatsappEnabled: whatsappEnabled,
+      );
+      if (oldPhotoPath != null && oldPhotoPath != photoPath) {
+        try {
+          await SupabaseService()
+              .client
+              .storage
+              .from('driver-vehicle-photos')
+              .remove([oldPhotoPath]);
+        } catch (_) {}
+      }
       session.setSession(
         id: profile['id'].toString(),
         fullName: profile['full_name']?.toString() ?? name.text,
         phone: profile['phone']?.toString() ?? phone.text,
-        vehicleInfo: profile['vehicle_info']?.toString() ?? vehicle.text,
-        plate: profile['plate']?.toString() ?? plate.text,
-        taxiNumber: profile['taxi_number']?.toString() ?? taxiNumber.text,
-        approvedUntil: profile['approved_until']?.toString(),
+        vehicleInfo: vehicleResult['vehicle_info']?.toString() ??
+            profile['vehicle_info']?.toString() ??
+            vehicle.text,
+        plate: vehicleResult['plate']?.toString() ?? plate.text,
+        taxiNumber: vehicleResult['taxi_number']?.toString() ?? taxiNumber.text,
+        approvedUntil: vehicleResult['is_approved'] == true
+            ? profile['approved_until']?.toString()
+            : null,
       );
       if (mounted) {
         setState(() {});
@@ -701,6 +831,10 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
       vehicle.dispose();
       plate.dispose();
       taxiNumber.dispose();
+      make.dispose();
+      model.dispose();
+      color.dispose();
+      year.dispose();
       if (mounted) setState(() => _savingProfile = false);
     }
   }

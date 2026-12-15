@@ -19,11 +19,37 @@ if (mapsFile.exists()) {
     mapsFile.withInputStream { mapsProperties.load(it) }
 }
 def mapsAndroidKey = System.getenv('GOOGLE_MAPS_ANDROID_KEY') ?: mapsProperties.getProperty('GOOGLE_MAPS_ANDROID_KEY', '')
-def useNativeMaps = (project.findProperty('dart-defines') ?: '').split(',').any { encoded ->
-    encoded && new String(encoded.decodeBase64(), 'UTF-8') == 'NATIVE_GOOGLE_MAPS=true'
+def dartDefines = (project.findProperty('dart-defines') ?: '').split(',').findAll { it }.collect {
+    new String(it.decodeBase64(), 'UTF-8')
+}.collectEntries { define ->
+    def separator = define.indexOf('=')
+    separator < 0 ? [(define): 'true'] : [(define.substring(0, separator)): define.substring(separator + 1)]
 }
+def useNativeMaps = dartDefines['NATIVE_GOOGLE_MAPS'] == 'true'
 if (useNativeMaps && !mapsAndroidKey.trim()) {
     throw new GradleException('Falta GOOGLE_MAPS_ANDROID_KEY para activar el mapa nativo.')
+}
+def productionRelease = gradle.startParameter.taskNames.any {
+    def taskName = it.toLowerCase()
+    taskName.contains('production') && taskName.contains('release')
+}
+if (productionRelease) {
+    def requiredDefines = [
+        'APP_CHANNEL', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY',
+        'LEGAL_OPERATOR', 'LEGAL_ADDRESS', 'LEGAL_EMAIL', 'LEGAL_PHONE',
+        'ROUTING_URL', 'MAP_TILE_URL', 'MAP_TILE_ATTRIBUTION'
+    ]
+    def missingDefines = requiredDefines.findAll { !dartDefines[it]?.trim() }
+    if (missingDefines) {
+        throw new GradleException("Faltan dart-defines para release de producción: ${missingDefines.join(', ')}")
+    }
+    if (dartDefines['APP_CHANNEL'] != 'production') {
+        throw new GradleException('APP_CHANNEL debe ser production en el AAB de publicación.')
+    }
+    if (dartDefines['ROUTING_URL'].contains('router.project-osrm.org') ||
+        dartDefines['MAP_TILE_URL'].contains('tile.openstreetmap.org')) {
+        throw new GradleException('Configura proveedores de rutas y mapas aptos para producción antes de generar el AAB.')
+    }
 }
 def signingFile = rootProject.file('key.properties')
 if (signingFile.exists()) {
@@ -59,7 +85,7 @@ android {
     defaultConfig {
         applicationId "com.quiacago.quiaca_go_conductor"
         minSdkVersion flutter.minSdkVersion
-        targetSdkVersion 35
+        targetSdkVersion 36
         versionCode flutterVersionCode.toInteger()
         versionName flutterVersionName
         manifestPlaceholders['mapsAndroidKey'] = mapsAndroidKey

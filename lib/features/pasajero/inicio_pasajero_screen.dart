@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/map_bottom_panel.dart';
 import '../../core/widgets/google_pilot_map.dart';
@@ -21,6 +23,8 @@ import '../../services/passenger_background_service.dart';
 import '../../services/payment_dispute_service.dart';
 import '../../services/address_search_service.dart';
 import '../../services/supabase_service.dart';
+import '../../services/alert_sound_service.dart';
+import '../../services/map_tile_service.dart';
 import '../trips/cancellation_dialog.dart';
 import 'buscar_direccion_screen.dart';
 import 'campo_direccion_sugerida.dart';
@@ -44,7 +48,9 @@ class InicioPasajeroScreen extends StatefulWidget {
   static String passengerName = 'Pasajero';
   static String passengerPhone = '';
 
-  const InicioPasajeroScreen({super.key});
+  const InicioPasajeroScreen({super.key, this.repeatTrip, this.initialPlace});
+  final TripModel? repeatTrip;
+  final Map<String, dynamic>? initialPlace;
 
   @override
   State<InicioPasajeroScreen> createState() => _InicioPasajeroScreenState();
@@ -67,6 +73,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   StreamSubscription<TripModel>? _tripStreamSub;
   StreamSubscription<bool>? _connectivitySub;
   Timer? _driverTrackingTimer;
+  RealtimeChannel? _driverLocationChannel;
+  String? _driverLocationTopic;
+  DateTime? _lastDriverPositionAt;
   Timer? _driversRefreshTimer;
 
   TripModel? _viajeActual;
@@ -152,7 +161,26 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     }
     final trip = await CurrentTripSession().restore();
     if (!mounted) return;
-    if (trip == null) return;
+    if (trip == null) {
+      final repeat = widget.repeatTrip;
+      if (repeat != null && mounted) {
+        setState(() {
+          _destinoPos = LatLng(repeat.destinationLat, repeat.destinationLng);
+          _destinoCtrl.text = repeat.destinationAddress;
+          _destinationConfirmed = true;
+        });
+        if (!_googleMaps) _mapController.move(_destinoPos, 15.5);
+      } else if (widget.initialPlace != null && mounted) {
+        final place = widget.initialPlace!;
+        setState(() {
+          _destinoPos = LatLng((place['latitude'] as num).toDouble(),
+              (place['longitude'] as num).toDouble());
+          _destinoCtrl.text = place['address']?.toString() ?? '';
+          _destinationConfirmed = true;
+        });
+      }
+      return;
+    }
     setState(() {
       _viajeActual = trip;
       _pasajeroPos = LatLng(trip.pickupLat, trip.pickupLng);
@@ -169,9 +197,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       };
     });
     _escucharEstadoViaje(trip.id);
+    _sincronizarSeguimientoConductor(trip);
     await PassengerBackgroundService.start(trip.id);
     _cargarRutaSimplificada(trip);
-    if (trip.driverId != null) _iniciarSeguimientoConductor(trip.driverId!);
   }
 
   Future<void> _sincronizarAlReconectar() async {
@@ -243,6 +271,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     final points = await RoutingService.getRoutePoints(pickup, destination);
     if (!mounted || _viajeActual?.id != trip.id) return;
     setState(() => _rutaViaje = points);
+    if (_conductorPosRealtime != null) return;
 
     const distance = Distance();
     final meters = distance.as(LengthUnit.Meter, pickup, destination);
@@ -608,11 +637,15 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   void _aplicarEstadoViaje(TripModel tripActualizado) {
     if (!mounted) return;
     final hadAssignedDriver = _viajeActual?.driverId?.isNotEmpty == true;
+    final previousStatus = _viajeActual?.status;
+    if (previousStatus != null && previousStatus != tripActualizado.status) {
+      unawaited(AlertSoundService.play());
+    }
     setState(() => _viajeActual = tripActualizado);
     CurrentTripSession().setTrip(tripActualizado);
+    _sincronizarSeguimientoConductor(tripActualizado);
     switch (tripActualizado.status) {
       case 'requested':
-        _detenerSeguimientoConductor();
         setState(() => _estado = EstadoPasajero.buscandoTaxi);
         if (hadAssignedDriver) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -623,7 +656,6 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         break;
       case 'accepted':
         setState(() => _estado = EstadoPasajero.taxiEnCamino);
-        _iniciarSeguimientoConductor(tripActualizado.driverId ?? '');
         break;
       case 'arrived':
         setState(() => _estado = EstadoPasajero.taxiLlego);
@@ -638,7 +670,6 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         setState(() => _estado = EstadoPasajero.pagoPendiente);
         break;
       case 'completed':
-        _detenerSeguimientoConductor();
         setState(() => _estado = tripActualizado.paymentStatus == 'disputed'
             ? EstadoPasajero.pagoReclamado
             : EstadoPasajero.viajeFinalizado);
@@ -649,7 +680,6 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         }
         break;
       case 'cancelled':
-        _detenerSeguimientoConductor();
         setState(() => _estado = EstadoPasajero.cancelado);
         CurrentTripSession().clear();
         PassengerBackgroundService.stop();
@@ -657,14 +687,90 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     }
   }
 
-  void _iniciarSeguimientoConductor(String driverId) {
-    if (driverId.isEmpty) return;
-    _driverTrackingTimer =
-        Timer.periodic(const Duration(seconds: 3), (_) async {
-      final loc =
-          await DriverLocationService.obtenerUbicacionConductor(driverId);
-      if (mounted && loc != null) {
-        setState(() => _conductorPosRealtime = loc.posicion);
+  void _sincronizarSeguimientoConductor(TripModel trip) {
+    final driverId = trip.driverId;
+    if (driverId == null ||
+        driverId.isEmpty ||
+        !const {'accepted', 'arrived', 'in_progress'}.contains(trip.status)) {
+      _detenerSeguimientoConductor();
+      return;
+    }
+    final topic = 'driver-location:${trip.id}:$driverId';
+    if (_driverLocationTopic == topic) return;
+    _detenerSeguimientoConductor();
+
+    final channel = SupabaseService().client.channel(topic);
+    _driverLocationChannel = channel;
+    _driverLocationTopic = topic;
+    bool fetching = false;
+    DateTime? lastRealtimeEvent;
+
+    void applyLocation(DriverLocationModel location) {
+      if (!mounted ||
+          _driverLocationChannel != channel ||
+          location.driverId != driverId ||
+          !location.isOnline) return;
+      final updatedAt = location.updatedAt;
+      if (updatedAt == null ||
+          (_lastDriverPositionAt?.isAfter(updatedAt) ?? false)) return;
+      _lastDriverPositionAt = updatedAt;
+      final firstFix = _conductorPosRealtime == null;
+      if (_conductorPosRealtime == location.posicion) return;
+      setState(() => _conductorPosRealtime = location.posicion);
+      if (firstFix && !_googleMaps) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              _driverLocationChannel != channel ||
+              _isPanelMinimized) return;
+          _mapController.fitCamera(CameraFit.bounds(
+            bounds: LatLngBounds.fromPoints([location.posicion, _pasajeroPos]),
+            padding: const EdgeInsets.fromLTRB(44, 112, 44, 160),
+            maxZoom: 16,
+          ));
+        });
+      }
+    }
+
+    Future<void> fetchLatest() async {
+      if (fetching || _driverLocationChannel != channel) return;
+      fetching = true;
+      try {
+        final location =
+            await DriverLocationService.obtenerUbicacionConductor(driverId);
+        if (location != null) applyLocation(location);
+      } finally {
+        fetching = false;
+      }
+    }
+
+    for (final event in [
+      PostgresChangeEvent.insert,
+      PostgresChangeEvent.update
+    ]) {
+      channel.onPostgresChanges(
+        event: event,
+        schema: 'public',
+        table: 'driver_locations',
+        filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'driver_id',
+            value: driverId),
+        callback: (change) {
+          lastRealtimeEvent = DateTime.now();
+          applyLocation(DriverLocationModel.fromMap(change.newRecord));
+        },
+      );
+    }
+    channel.subscribe((status, _) {
+      if (status == RealtimeSubscribeStatus.subscribed)
+        unawaited(fetchLatest());
+    });
+    unawaited(fetchLatest());
+    _driverTrackingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      final last = lastRealtimeEvent;
+      if (last == null ||
+          DateTime.now().difference(last) >= const Duration(seconds: 5)) {
+        unawaited(fetchLatest());
       }
     });
   }
@@ -672,6 +778,13 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
   void _detenerSeguimientoConductor() {
     _driverTrackingTimer?.cancel();
     _driverTrackingTimer = null;
+    final channel = _driverLocationChannel;
+    _driverLocationChannel = null;
+    _driverLocationTopic = null;
+    _lastDriverPositionAt = null;
+    _conductorPosRealtime = null;
+    if (channel != null)
+      unawaited(SupabaseService().client.removeChannel(channel));
   }
 
   Future<void> _confirmarPago() async {
@@ -793,6 +906,48 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     ));
   }
 
+  Future<void> _contactarChofer({required bool whatsapp}) async {
+    final trip = _viajeActual;
+    if (trip == null) return;
+    try {
+      final contact = await TripService.preferenciasContacto(trip.id);
+      final phone = (contact?['phone']?.toString() ?? '')
+          .replaceAll(RegExp(r'[^0-9+]'), '');
+      if (phone.isEmpty || (whatsapp && contact?['whatsapp_enabled'] != true)) {
+        if (mounted)
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('El chofer no habilitó este medio de contacto.')));
+        return;
+      }
+      final uri = whatsapp
+          ? Uri.https('wa.me', '/${phone.replaceAll('+', '')}', {
+              'text':
+                  'Hola ${trip.driverName ?? 'chofer'}, te contacto por mi viaje en QuiacaGo.'
+            })
+          : Uri(scheme: 'tel', path: phone);
+      if (await canLaunchUrl(uri))
+        await launchUrl(uri,
+            mode: whatsapp
+                ? LaunchMode.externalApplication
+                : LaunchMode.platformDefault);
+    } catch (_) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('No se pudo abrir el contacto del chofer.')));
+    }
+  }
+
+  Widget _driverContactActions() => Wrap(spacing: 8, children: [
+        OutlinedButton.icon(
+            onPressed: () => _contactarChofer(whatsapp: false),
+            icon: const Icon(LucideIcons.phone),
+            label: const Text('Llamar')),
+        OutlinedButton.icon(
+            onPressed: () => _contactarChofer(whatsapp: true),
+            icon: const Icon(LucideIcons.messageCircle),
+            label: const Text('WhatsApp')),
+      ]);
+
   void _volverAlInicio() {
     setState(() {
       _estado = EstadoPasajero.inicio;
@@ -813,7 +968,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     _gpsSubscription?.cancel();
     _tripStreamSub?.cancel();
     _connectivitySub?.cancel();
-    _driverTrackingTimer?.cancel();
+    _detenerSeguimientoConductor();
     _driversRefreshTimer?.cancel();
     _mapController.dispose();
     _origenCtrl.dispose();
@@ -949,11 +1104,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               ),
               children: [
                 TileLayer(
-                    urlTemplate:
-                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                    urlTemplate: MapTileService.urlTemplate,
                     userAgentPackageName: 'com.quiacago.pasajero'),
                 const RichAttributionWidget(attributions: [
-                  TextSourceAttribution('© OpenStreetMap contributors'),
+                  TextSourceAttribution(MapTileService.attribution),
                 ]),
                 if (_rutaViaje.isNotEmpty &&
                     _estado != EstadoPasajero.inicio &&
@@ -987,7 +1141,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                       Container(
                           width: 32,
                           height: 32,
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                               color: BrandColors.ink,
                               shape: BoxShape.circle,
                               boxShadow: [BrandShadow.card]),
@@ -1008,7 +1162,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               top: 44,
               left: 16,
               child: Container(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                     color: BrandColors.card,
                     shape: BoxShape.circle,
                     boxShadow: [BrandShadow.card]),
@@ -1030,7 +1184,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               right: 16,
               top: 104,
               child: Container(
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                     color: BrandColors.card,
                     shape: BoxShape.circle,
                     boxShadow: [BrandShadow.card]),
@@ -1081,13 +1235,13 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                   if (value == 'logout') _cerrarSesion();
                 },
                 itemBuilder: (context) => [
+                  const PopupMenuItem(
+                      value: 'account', child: Text('Mi perfil y viajes')),
                   if ({
                     EstadoPasajero.inicio,
                     EstadoPasajero.viajeFinalizado,
                     EstadoPasajero.cancelado
                   }.contains(_estado)) ...[
-                    const PopupMenuItem(
-                        value: 'account', child: Text('Mi cuenta')),
                     const PopupMenuItem(
                         value: 'logout', child: Text('Cerrar sesión')),
                   ],
@@ -1109,7 +1263,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                 decoration: BoxDecoration(
                     color: BrandColors.card,
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: [BrandShadow.card]),
+                    boxShadow: const [BrandShadow.card]),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1335,7 +1489,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                       ? null
                       : _destinationConfirmed
                           ? _confirmarSolicitud
-                          : () => _editarDireccion(recogida: false, buscarAhora: true),
+                          : () => _editarDireccion(
+                              recogida: false, buscarAhora: true),
                   child: Text(_creatingTrip
                       ? 'Enviando solicitud…'
                       : !_destinationConfirmed
@@ -1426,6 +1581,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               const Text(
                   'Seguí la ubicación del taxi en el mapa en tiempo real',
                   style: TextStyle(fontSize: 12, color: AppColors.outline)),
+              const SizedBox(height: 8),
+              _driverContactActions(),
               const SizedBox(height: 14),
               _buildCancelButton(),
             ],
@@ -1454,6 +1611,8 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               Text(_viajeActual?.vehicleInfo ?? '',
                   style: const TextStyle(
                       fontSize: 14, color: AppColors.textSecondary)),
+              const SizedBox(height: 8),
+              _driverContactActions(),
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.all(16),

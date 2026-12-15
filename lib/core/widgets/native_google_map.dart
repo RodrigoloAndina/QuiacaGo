@@ -59,8 +59,9 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
         widget.points.isNotEmpty) {
       _move(_googlePoint(widget.points.first));
     } else if (!widget.selectAtCenter &&
-        oldWidget.points.length < 2 &&
-        widget.points.length >= 2) {
+        widget.points.length >= 2 &&
+        (oldWidget.points.length < 2 ||
+            (!oldWidget.labels.contains('C') && widget.labels.contains('C')))) {
       _fitPoints();
     }
     if (widget.showRoute != oldWidget.showRoute ||
@@ -232,7 +233,10 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
           else if (!widget.selectAtCenter)
             for (var i = 0; i < widget.points.length; i++)
               maps.Marker(
-                  markerId: maps.MarkerId('point-$i'),
+                  markerId: maps.MarkerId(
+                      i < widget.labels.length && widget.labels[i].isNotEmpty
+                          ? 'label-${widget.labels[i]}'
+                          : 'point-$i'),
                   position: _googlePoint(widget.points[i]),
                   icon: _markerIcon(i)),
         },

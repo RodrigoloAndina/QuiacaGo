@@ -156,7 +156,7 @@ class _LoginPasajeroScreenState extends State<LoginPasajeroScreen> {
                 decoration: BoxDecoration(
                   color: BrandColors.card,
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
+                  boxShadow: const [
                     BrandShadow.card,
                   ],
                 ),

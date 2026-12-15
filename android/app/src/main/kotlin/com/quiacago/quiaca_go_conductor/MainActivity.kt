@@ -17,6 +17,17 @@ class MainActivity : FlutterActivity() {
 
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
+            "com.quiacago/alert_sound"
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "play") {
+                result.success(AlertSoundPlayer.play(applicationContext))
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
             "com.quiacago/screen_awake"
         ).setMethodCallHandler { call, result ->
             if (call.method != "setKeepScreenOn") {

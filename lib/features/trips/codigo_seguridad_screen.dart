@@ -8,6 +8,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/map_bottom_panel.dart';
 import '../../core/widgets/google_pilot_map.dart';
 import '../../services/supabase_service.dart';
+import '../../services/map_tile_service.dart';
 
 import '../../services/current_trip_session.dart';
 import '../../services/location_service.dart';
@@ -146,11 +147,11 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: MapTileService.urlTemplate,
                   userAgentPackageName: 'com.quiacago.conductor',
                 ),
                 const RichAttributionWidget(attributions: [
-                  TextSourceAttribution('© OpenStreetMap contributors'),
+                  TextSourceAttribution(MapTileService.attribution),
                 ]),
                 MarkerLayer(
                   markers: [

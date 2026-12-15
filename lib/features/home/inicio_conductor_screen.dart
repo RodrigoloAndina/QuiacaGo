@@ -17,6 +17,7 @@ import '../../services/driver_tracking_service.dart';
 import '../../services/driver_background_service.dart';
 import '../../services/driver_location_service.dart';
 import '../../services/supabase_service.dart';
+import '../../services/map_tile_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/driver_message_service.dart';
 import '../trips/nuevo_pedido_modal.dart';
@@ -408,11 +409,11 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                   MapOptions(initialCenter: _conductorPos, initialZoom: 16.0),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: MapTileService.urlTemplate,
                   userAgentPackageName: 'com.quiacago.conductor',
                 ),
                 const RichAttributionWidget(attributions: [
-                  TextSourceAttribution('© OpenStreetMap contributors'),
+                  TextSourceAttribution(MapTileService.attribution),
                 ]),
                 MarkerLayer(
                   markers: [
@@ -422,7 +423,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                       height: 44,
                       alignment: Alignment.center,
                       child: Container(
-                        decoration: BoxDecoration(
+                        decoration: const BoxDecoration(
                           color: AppColors.primary,
                           shape: BoxShape.circle,
                           boxShadow: [BrandShadow.card],

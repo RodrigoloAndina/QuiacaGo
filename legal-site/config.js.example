@@ -1,0 +1,6 @@
+window.QUIACAGO_LEGAL_CONFIG = {
+  supabaseUrl: '',
+  supabasePublishableKey: '',
+  privacyEmail: '',
+  privacyPhone: ''
+};

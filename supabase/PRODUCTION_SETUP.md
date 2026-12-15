@@ -22,7 +22,9 @@ orden:
 16. `restore_runtime_permissions.sql`
 17. `restore_driver_document_permissions.sql`
 18. `verify_v1_backend.sql`
-19. `trip_driver_profile.sql`
+19. `profile_trust_history.sql`
+20. `trip_driver_profile.sql`
+21. `driver_location_realtime.sql`
 
 Además del SQL, desplegar `functions/delete-account` siguiendo su README.
 Los controles SQL no comprueban que una Edge Function esté desplegada.
@@ -79,3 +81,33 @@ Para cuentas de prueba, después de aplicar el backend, ejecutá desde PowerShel
 `.\supabase\create_test_users.ps1 -Create`. El script pide de forma oculta una
 clave secreta de administración, la usa solamente durante esa ejecución y no la
 guarda. Los conductores quedan pendientes de aprobación documental.
+
+## Firma y AAB para Google Play
+
+Las entregas beta del repositorio son APK de depuración. Para preparar los AAB
+de publicación:
+
+1. Configurá una clave de carga privada y `android/key.properties`; no subas
+   ninguno de esos archivos a Git. En Play Console elegí Play App Signing para
+   la clave de firma de las instalaciones.
+2. Copiá `tool/production-release.example.json` a
+   `android/production-release.json` y completá Supabase, datos legales, el
+   proveedor HTTPS de mapas/rutas, las URL públicas de privacidad y de baja, y
+   la versión. El archivo local está excluido de Git.
+3. Cargá en Supabase la URL, clave publicable, secretos de Edge Functions,
+   tarifas y teléfonos de soporte/emergencia de producción. La clave
+   `service_role` se queda en Supabase y nunca va en ese JSON ni dentro de la
+   app.
+4. Ejecutá `./tool/build_production_bundles.ps1`. El script genera los dos AAB
+   `release` con `APP_CHANNEL=production` y rechaza valores pendientes y los
+   servidores comunitarios de mapas/rutas.
+5. Subí primero a una pista de prueba de Play Console y revisá manifiestos,
+   permisos, formularios de ubicación y políticas antes de iniciar el despliegue
+   público.
+
+Android está configurado para API 36, el mínimo actual de Google Play para
+nuevas aplicaciones y actualizaciones. Después del cambio hay que probar
+navegación, ubicación y servicios persistentes en Android 16 antes de publicar.
+### Perfiles, contacto e historial
+
+`profile_trust_history.sql` agrega los campos estructurados del vehículo, el bucket privado para fotos, los lugares e historial del pasajero, las preferencias de contacto y la revisión de reseñas reportadas. Ya se aplicó al proyecto de producción `QuiacaGo` en Supabase; para instalaciones nuevas, ejecutar este archivo antes de `trip_driver_profile.sql`.

@@ -32,11 +32,13 @@ class SupportService {
   Future<bool> call(String phone) =>
       launchUrl(Uri(scheme: 'tel', path: _phoneForUri(phone)));
 
-  Future<bool> openWhatsApp(String phone) {
+  Future<bool> openWhatsApp(String phone, {String? tripId}) {
     final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    final message = tripId == null
+        ? 'Hola, necesito ayuda con QuiacaGo.'
+        : 'Hola, necesito ayuda con el viaje $tripId en QuiacaGo.';
     return launchUrl(
-      Uri.parse(
-          'https://wa.me/$digits?text=${Uri.encodeComponent('Hola, necesito ayuda con QuiacaGo.')}'),
+      Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(message)}'),
       mode: LaunchMode.externalApplication,
     );
   }

@@ -83,6 +83,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
     super.didUpdateWidget(oldWidget);
     if (_native) return;
     final recenter = oldWidget.cameraRevision != widget.cameraRevision;
+    final labelsChanged = !listEquals(oldWidget.labels, widget.labels);
     final routeChanged = oldWidget.showRoute != widget.showRoute ||
         !listEquals(oldWidget.routePoints, widget.routePoints);
     if (routeChanged) {
@@ -94,9 +95,8 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
         (recenter ||
             routeChanged ||
             (!widget.selectAtCenter &&
-                (oldWidget.points.length != widget.points.length ||
-                    Iterable<int>.generate(widget.points.length).any(
-                        (i) => oldWidget.points[i] != widget.points[i]))))) {
+                (labelsChanged ||
+                    !listEquals(oldWidget.points, widget.points))))) {
       _updatePoints(recenter: recenter, clearRoute: routeChanged);
     }
   }
@@ -134,6 +134,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
     try {
       final client = SupabaseService().client;
       final points = _encodePoints();
+      final labels = List<String>.of(widget.labels);
       final routePoints = _encodePoints(widget.routePoints);
       final revision = _routeRevision;
       final requestedRoute = widget.showRoute && routePoints.length >= 2;
@@ -162,7 +163,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
         'paths': paths,
         'selectAtCenter': widget.selectAtCenter,
         'showRoute': widget.showRoute,
-        'labels': widget.labels,
+        'labels': labels,
       };
       final encoded = base64Encode(utf8.encode(jsonEncode(data)));
       final origin = Uri.parse(SupabaseService.supabaseUrl).origin;
@@ -326,6 +327,7 @@ window.startPilot = async function () {
       const points = config.points.map((p) => ({lat:p.latitude, lng:p.longitude}));
       map = new Map(document.getElementById('map'), {...options, center:points[0], zoom:15});
       let markers = [];
+      let showedDriver = false;
       window.updatePilotPoints = ({points: updated, labels, recenter}) => {
         const coordinates = updated.map(p => ({lat:p.latitude, lng:p.longitude}));
         if (config.selectAtCenter) {
@@ -335,6 +337,8 @@ window.startPilot = async function () {
         const addedStop = markers.length === 1 && coordinates.length > 1;
         const names = labels?.length ? labels :
           coordinates.length === 3 ? ['C','R','D'] : ['R','D'];
+        const addedDriver = !showedDriver && names.includes('C');
+        showedDriver = names.includes('C');
         coordinates.forEach((point, i) => {
           if (!markers[i]) markers[i] = new google.maps.Marker({map});
           markers[i].setPosition(point);
@@ -349,7 +353,7 @@ window.startPilot = async function () {
         });
         markers.splice(coordinates.length).forEach(marker => marker.setMap(null));
         if (recenter) map.panTo(coordinates[0]);
-        else if (addedStop) {
+        else if (addedStop || (addedDriver && coordinates.length >= 2)) {
           const bounds = new google.maps.LatLngBounds();
           coordinates.forEach(point => bounds.extend(point));
           map.fitBounds(bounds, 28);

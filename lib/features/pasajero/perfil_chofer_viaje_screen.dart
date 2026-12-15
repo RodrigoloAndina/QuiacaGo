@@ -23,7 +23,19 @@ class _PerfilChoferViajeScreenState extends State<PerfilChoferViajeScreen> {
       'get_trip_driver_profile',
       params: {'p_trip_id': widget.tripId},
     ).timeout(const Duration(seconds: 12));
-    return response == null ? null : Map<String, dynamic>.from(response as Map);
+    if (response == null) return null;
+    final profile = Map<String, dynamic>.from(response as Map);
+    final path = profile['vehicle_photo_path']?.toString();
+    if (path != null && path.isNotEmpty) {
+      try {
+        profile['vehicle_photo_url'] = await SupabaseService()
+            .client
+            .storage
+            .from('driver-vehicle-photos')
+            .createSignedUrl(path, 1800);
+      } catch (_) {}
+    }
+    return profile;
   }
 
   @override
@@ -75,6 +87,7 @@ class _DriverProfileDetails extends StatelessWidget {
     final average = profile['average_rating'] as num?;
     final count = profile['rating_count'] as int? ?? 0;
     final comments = (profile['comments'] as List).cast<Map<String, dynamic>>();
+    final photoUrl = profile['vehicle_photo_url']?.toString();
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -88,8 +101,24 @@ class _DriverProfileDetails extends StatelessWidget {
                 const SizedBox(height: 8),
                 const BrandBadge(label: 'Chofer habilitado'),
                 const SizedBox(height: 8),
+                if (photoUrl != null && photoUrl.isNotEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: Image.network(photoUrl,
+                        height: 190,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+                  ),
                 Text(name, style: Theme.of(context).textTheme.headlineSmall),
-                if (vehicle != null && vehicle.isNotEmpty) Text(vehicle),
+                if ((profile['vehicle_make']?.toString().isNotEmpty ?? false) ||
+                    (profile['vehicle_model']?.toString().isNotEmpty ?? false))
+                  Text(
+                      '${profile['vehicle_make'] ?? ''} ${profile['vehicle_model'] ?? ''}${profile['vehicle_color'] == null ? '' : ' · ${profile['vehicle_color']}'}${profile['vehicle_year'] == null ? '' : ' · ${profile['vehicle_year']}'}'),
+                if ((profile['vehicle_make']?.toString().isNotEmpty ?? false) ==
+                        false &&
+                    vehicle != null &&
+                    vehicle.isNotEmpty)
+                  Text(vehicle),
                 if (plate != null) Text('Patente $plate'),
                 if (taxiNumber != null) Text('Móvil $taxiNumber'),
                 const Divider(),
@@ -119,9 +148,51 @@ class _DriverProfileDetails extends StatelessWidget {
               leading: const Icon(LucideIcons.quote),
               title: Text(entry['comment'] as String),
               subtitle: Text('${entry['rating']} de 5 estrellas'),
+              trailing: IconButton(
+                tooltip: 'Reportar comentario',
+                icon: const Icon(LucideIcons.flag),
+                onPressed: () => _report(context, entry['id'].toString()),
+              ),
             ),
           ),
       ],
     );
+  }
+
+  Future<void> _report(BuildContext context, String ratingId) async {
+    final reason = await showDialog<String>(
+        context: context,
+        builder: (context) => AlertDialog(
+              title: const Text('Reportar comentario'),
+              content: const Text(
+                  'Elegí el motivo para que soporte revise la reseña.'),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(context, 'personal_data'),
+                    child: const Text('Incluye datos personales')),
+                TextButton(
+                    onPressed: () => Navigator.pop(context, 'abuse'),
+                    child: const Text('Es ofensivo')),
+                TextButton(
+                    onPressed: () => Navigator.pop(context, 'spam'),
+                    child: const Text('Spam')),
+                TextButton(
+                    onPressed: () => Navigator.pop(context, 'other'),
+                    child: const Text('Otro motivo')),
+              ],
+            ));
+    if (reason == null || !context.mounted) return;
+    try {
+      await SupabaseService().client.rpc('report_trip_rating_comment', params: {
+        'p_rating_id': ratingId,
+        'p_reason': reason,
+        'p_details': null,
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Reporte enviado para revisión.')));
+    } catch (_) {
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo enviar el reporte.')));
+    }
   }
 }

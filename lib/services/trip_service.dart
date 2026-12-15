@@ -170,6 +170,13 @@ class TripService {
   static bool lastActionQueued = false;
   static final _supabase = SupabaseService().client;
 
+  static Future<Map<String, dynamic>?> preferenciasContacto(
+      String tripId) async {
+    final value = await _supabase
+        .rpc('get_trip_contact_preferences', params: {'p_trip_id': tripId});
+    return value == null ? null : Map<String, dynamic>.from(value as Map);
+  }
+
   /// Crea una solicitud con `driver_id` explícitamente nulo. La base heredada
   /// tenía como default una cadena vacía, que hacía invisible el viaje para el
   /// despachador. Los códigos continúan generándose mediante el trigger seguro.
@@ -583,6 +590,7 @@ class TripService {
           .from('trip_ratings')
           .select('rating,comment,created_at')
           .eq('driver_id', driverId)
+          .eq('comment_hidden', false)
           .order('created_at', ascending: false)
           .limit(50);
       return rows.map<Map<String, dynamic>>((row) => row).toList();
@@ -590,6 +598,11 @@ class TripService {
       print('[TripService] Error obteniendo calificaciones: $e');
       return [];
     }
+  }
+
+  static Future<Map<String, dynamic>> resumenCalificacionesConductor() async {
+    final result = await _supabase.rpc('get_my_driver_rating_summary');
+    return Map<String, dynamic>.from(result as Map);
   }
 
   /// Stream de Supabase Realtime para escuchar cambios en un viaje específico

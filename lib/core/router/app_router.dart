@@ -9,6 +9,7 @@ import '../../features/pasajero/inicio_pasajero_screen.dart';
 import '../../features/auth/recuperar_password_screen.dart';
 import '../../features/auth/cuenta_pendiente_screen.dart';
 import '../../features/admin/admin_aprobaciones_screen.dart';
+import '../../features/admin/admin_resenas_screen.dart';
 import '../../features/home/inicio_conductor_screen.dart';
 import '../../features/trips/nuevo_pedido_modal.dart';
 import '../../features/trips/taxi_asignado_screen.dart';
@@ -67,6 +68,9 @@ final GoRouter appRouter = GoRouter(
       builder: (BuildContext context, GoRouterState state) =>
           const AdminAprobacionesScreen(),
     ),
+    GoRoute(
+        path: '/admin-resenas',
+        builder: (context, state) => const AdminResenasScreen()),
     GoRoute(
       path: '/home',
       builder: (BuildContext context, GoRouterState state) =>

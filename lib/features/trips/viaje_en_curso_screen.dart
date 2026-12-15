@@ -20,6 +20,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/widgets/map_bottom_panel.dart';
 import '../../core/widgets/google_pilot_map.dart';
 import '../../services/supabase_service.dart';
+import '../../services/map_tile_service.dart';
 
 class ViajeEnCursoScreen extends StatefulWidget {
   const ViajeEnCursoScreen({super.key});
@@ -115,7 +116,16 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
   }
 
   Future<void> _hacerLlamada() async {
-    final phone = CurrentTripSession().currentTrip?.passengerPhone ?? '';
+    final trip = CurrentTripSession().currentTrip;
+    if (trip == null) return;
+    final contact = await TripService.preferenciasContacto(trip.id);
+    final phone = contact?['phone']?.toString() ?? '';
+    if (phone.isEmpty) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('El pasajero no comparte su teléfono.')));
+      return;
+    }
     final Uri url = Uri(scheme: 'tel', path: phone);
     if (await canLaunchUrl(url)) {
       await launchUrl(url);
@@ -124,11 +134,19 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
 
   Future<void> _abrirWhatsApp() async {
     final trip = CurrentTripSession().currentTrip;
+    if (trip == null) return;
+    final contact = await TripService.preferenciasContacto(trip.id);
     final phone =
-        (trip?.passengerPhone ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+        (contact?['phone']?.toString() ?? '').replaceAll(RegExp(r'[^0-9]'), '');
+    if (contact?['whatsapp_enabled'] != true || phone.isEmpty) {
+      if (mounted)
+        ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('El pasajero no habilitó WhatsApp.')));
+      return;
+    }
     final Uri url = Uri.https('wa.me', '/$phone', {
       'text':
-          'Hola ${trip?.passengerName ?? 'pasajero'}, estamos llegando a $_destinationAddress.',
+          'Hola ${trip.passengerName}, estamos llegando a $_destinationAddress.',
     });
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
@@ -190,11 +208,11 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
               ),
               children: [
                 TileLayer(
-                  urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                  urlTemplate: MapTileService.urlTemplate,
                   userAgentPackageName: 'com.quiacago.quiaca_go_conductor',
                 ),
                 const RichAttributionWidget(attributions: [
-                  TextSourceAttribution('© OpenStreetMap contributors'),
+                  TextSourceAttribution(MapTileService.attribution),
                 ]),
                 if (_rutaPuntos.isNotEmpty)
                   PolylineLayer(
@@ -239,7 +257,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
               decoration: BoxDecoration(
                 color: BrandColors.ink,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
+                boxShadow: const [
                   BrandShadow.card,
                 ],
               ),
@@ -308,7 +326,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                 decoration: BoxDecoration(
                   color: BrandColors.card,
                   borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
+                  boxShadow: const [
                     BrandShadow.card,
                   ],
                 ),

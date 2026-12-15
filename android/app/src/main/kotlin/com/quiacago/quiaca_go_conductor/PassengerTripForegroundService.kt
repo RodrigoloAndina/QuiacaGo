@@ -6,6 +6,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
@@ -19,7 +21,8 @@ import java.util.concurrent.TimeUnit
 class PassengerTripForegroundService : Service() {
     companion object {
         private const val SYNC_CHANNEL = "passenger_trip_sync"
-        private const val EVENT_CHANNEL = "passenger_trip_events"
+        private const val LEGACY_EVENT_CHANNEL = "passenger_trip_events"
+        private const val EVENT_CHANNEL = "passenger_trip_events_v2"
         private const val SYNC_ID = 4301
         private const val EVENT_ID = 4302
         @Volatile var appInForeground = false
@@ -128,9 +131,23 @@ class PassengerTripForegroundService : Service() {
         manager.createNotificationChannel(NotificationChannel(
             SYNC_CHANNEL, "Seguimiento del viaje", NotificationManager.IMPORTANCE_LOW
         ))
+        val previousEventChannel = manager.getNotificationChannel(LEGACY_EVENT_CHANNEL)
+        val soundUri = Uri.parse("android.resource://$packageName/${R.raw.quiacago_alert}")
         manager.createNotificationChannel(NotificationChannel(
-            EVENT_CHANNEL, "Cambios del viaje", NotificationManager.IMPORTANCE_HIGH
-        ))
+            EVENT_CHANNEL,
+            "Cambios del viaje",
+            previousEventChannel?.importance ?: NotificationManager.IMPORTANCE_HIGH
+        ).apply {
+            val wasMuted = previousEventChannel != null && previousEventChannel.sound == null
+            enableVibration(previousEventChannel?.shouldVibrate() ?: true)
+            setSound(
+                if (wasMuted) null else soundUri,
+                if (wasMuted) null else AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+        })
     }
 
     private fun pendingIntent(): PendingIntent = PendingIntent.getActivity(
@@ -165,9 +182,14 @@ class PassengerTripForegroundService : Service() {
             .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(pendingIntent()).setAutoCancel(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH).build()
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setSound(alertSoundUri())
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
+            .build()
         getSystemService(NotificationManager::class.java).notify(EVENT_ID, notification)
     }
+
+    private fun alertSoundUri() = Uri.parse("android.resource://$packageName/${R.raw.quiacago_alert}")
 
     override fun onDestroy() {
         executor.shutdownNow()

@@ -7,6 +7,9 @@
 build/
 *.apk
 *.aab
+/android/production-release.json
+/legal-site/site-config.json
+/legal-site/dist/
 *.keystore
 
 # Android / Gradle

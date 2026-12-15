@@ -13,8 +13,11 @@ import '../../services/address_search_service.dart';
 import '../../services/tariff_service.dart';
 import '../../services/trip_service.dart';
 import '../../services/current_trip_session.dart';
+import '../../services/driver_tracking_service.dart';
 import '../../services/offline_sync_service.dart';
 import '../../services/supabase_service.dart';
+import '../../services/alert_sound_service.dart';
+import '../../services/map_tile_service.dart';
 
 class NuevoPedidoModal extends StatefulWidget {
   final TripModel? trip;
@@ -77,7 +80,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
     } else {
       _loadRoutePreview();
     }
-    SystemSound.play(SystemSoundType.alert);
+    unawaited(AlertSoundService.play());
     HapticFeedback.vibrate();
   }
 
@@ -194,12 +197,11 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                   ),
                   children: [
                     TileLayer(
-                      urlTemplate:
-                          'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                      urlTemplate: MapTileService.urlTemplate,
                       userAgentPackageName: 'com.quiacago.conductor',
                     ),
                     const RichAttributionWidget(attributions: [
-                      TextSourceAttribution('© OpenStreetMap contributors'),
+                      TextSourceAttribution(MapTileService.attribution),
                     ]),
                     if (_routeToPickup.isNotEmpty || _tripRoute.isNotEmpty)
                       PolylineLayer(
@@ -349,7 +351,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
             decoration: BoxDecoration(
               color: BrandColors.card,
               borderRadius: BorderRadius.circular(32),
-              boxShadow: [
+              boxShadow: const [
                 BrandShadow.card,
               ],
             ),
@@ -595,6 +597,8 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                                 if (acceptedTrip != null) {
                                   Navigator.pop(context, true);
                                   CurrentTripSession().setTrip(acceptedTrip);
+                                  unawaited(DriverTrackingService()
+                                      .publishOnAssignment());
                                   context.go('/taxi-asignado');
                                 } else {
                                   setState(() {

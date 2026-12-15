@@ -13,6 +13,7 @@ import 'features/release/app_release_gate.dart';
 import 'features/profile/cuenta_pasajero_screen.dart';
 import 'features/support/support_screen.dart';
 import 'features/legal/legal_gate.dart';
+import 'services/trip_service.dart';
 
 final GoRouter pasajeroRouter = GoRouter(
   initialLocation: '/splash-pasajero',
@@ -34,8 +35,15 @@ final GoRouter pasajeroRouter = GoRouter(
     ),
     GoRoute(
       path: '/pasajero-home',
-      builder: (BuildContext context, GoRouterState state) =>
-          const LegalGate(child: InicioPasajeroScreen()),
+      builder: (BuildContext context, GoRouterState state) => LegalGate(
+        child: InicioPasajeroScreen(
+          repeatTrip:
+              state.extra is TripModel ? state.extra as TripModel : null,
+          initialPlace: state.extra is Map<String, dynamic>
+              ? state.extra as Map<String, dynamic>
+              : null,
+        ),
+      ),
     ),
     GoRoute(
       path: '/cuenta-pasajero',
@@ -44,8 +52,9 @@ final GoRouter pasajeroRouter = GoRouter(
     ),
     GoRoute(
       path: '/soporte-pasajero',
-      builder: (BuildContext context, GoRouterState state) =>
-          const SupportScreen(),
+      builder: (BuildContext context, GoRouterState state) => SupportScreen(
+        tripId: state.extra?.toString(),
+      ),
     ),
   ],
 );

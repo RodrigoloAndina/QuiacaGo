@@ -10,6 +10,7 @@ class DriverLocationModel {
   final double latitude;
   final double longitude;
   final bool isOnline;
+  final DateTime? updatedAt;
 
   DriverLocationModel({
     required this.driverId,
@@ -19,6 +20,7 @@ class DriverLocationModel {
     required this.latitude,
     required this.longitude,
     required this.isOnline,
+    this.updatedAt,
   });
 
   LatLng get posicion => LatLng(latitude, longitude);
@@ -32,6 +34,7 @@ class DriverLocationModel {
       latitude: (map['latitude'] as num?)?.toDouble() ?? 0.0,
       longitude: (map['longitude'] as num?)?.toDouble() ?? 0.0,
       isOnline: map['is_online'] == true,
+      updatedAt: DateTime.tryParse(map['updated_at']?.toString() ?? ''),
     );
   }
 }

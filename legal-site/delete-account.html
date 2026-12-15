@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Solicitá la eliminación de tu cuenta de QuiacaGo.">
+  <title>Eliminar cuenta · QuiacaGo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">Q</span><span>QuiacaGo</span></a>
+    <a class="topbar-link" href="privacy.html">Privacidad</a>
+  </header>
+  <main class="form-shell">
+    <a class="back-link" href="index.html">← Volver a información legal</a>
+    <p class="eyebrow">CUENTA Y DATOS</p>
+    <h1>Solicitar eliminación de cuenta</h1>
+    <p class="intro">Ingresá con el correo o teléfono y la contraseña de tu cuenta. La solicitud elimina la cuenta y los datos personales que puedan eliminarse, sujeto a viajes activos, reclamos abiertos y obligaciones de conservación.</p>
+    <div class="draft-notice" role="status">Formulario de borrador. Se habilitará al configurar el proyecto de producción.</div>
+    <form id="delete-form" class="delete-form">
+      <label for="identifier">Correo electrónico o teléfono</label>
+      <input id="identifier" name="identifier" type="text" autocomplete="username" required>
+      <label for="password">Contraseña</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button id="submit-button" type="submit" disabled>Iniciar eliminación</button>
+      <p id="form-message" class="form-message" role="status" aria-live="polite">La baja externa está pendiente de la configuración de producción.</p>
+    </form>
+    <section class="retention-note">
+      <h2>Qué pasa al solicitar la baja</h2>
+      <p>Si hay un viaje activo o un reclamo de pago pendiente, la solicitud puede quedar bloqueada hasta resolverlo con soporte. Algunos registros compartidos o exigidos por obligaciones legales pueden conservarse con acceso limitado, según la política de privacidad.</p>
+      <p>Si no podés iniciar sesión, contactá a <span data-privacy-email>contacto de privacidad pendiente</span>.</p>
+    </section>
+  </main>
+  <footer class="footer"><a href="privacy.html">Leer la política de privacidad</a><span>© <span id="year"></span> QuiacaGo</span></footer>
+  <script src="config.js"></script>
+  <script src="site.js"></script>
+  <script src="delete-account.js"></script>
+</body>
+</html>

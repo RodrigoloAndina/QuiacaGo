@@ -11,6 +11,8 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.AudioAttributes
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
@@ -30,7 +32,8 @@ import java.util.concurrent.TimeUnit
 class DriverForegroundService : Service(), LocationListener {
     companion object {
         private const val CONNECTION_CHANNEL = "driver_connection"
-        private const val OFFER_CHANNEL = "trip_offers"
+        private const val LEGACY_OFFER_CHANNEL = "trip_offers"
+        private const val OFFER_CHANNEL = "trip_offers_v2"
         private const val MESSAGE_CHANNEL = "driver_messages"
         private const val CONNECTION_NOTIFICATION_ID = 4201
         private const val OFFER_NOTIFICATION_ID = 4202
@@ -325,14 +328,24 @@ class DriverForegroundService : Service(), LocationListener {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply { description = "Aprobaciones, rechazos y vencimientos del legajo" }
         )
+        val previousOfferChannel = manager.getNotificationChannel(LEGACY_OFFER_CHANNEL)
+        val soundUri = Uri.parse("android.resource://$packageName/${R.raw.quiacago_alert}")
         manager.createNotificationChannel(
             NotificationChannel(
                 OFFER_CHANNEL,
                 "Solicitudes de viaje",
-                NotificationManager.IMPORTANCE_HIGH
+                previousOfferChannel?.importance ?: NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = "Avisa cuando llega una nueva solicitud"
-                enableVibration(true)
+                enableVibration(previousOfferChannel?.shouldVibrate() ?: true)
+                val wasMuted = previousOfferChannel != null && previousOfferChannel.sound == null
+                setSound(
+                    if (wasMuted) null else soundUri,
+                    if (wasMuted) null else AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
             }
         )
     }
@@ -373,6 +386,8 @@ class DriverForegroundService : Service(), LocationListener {
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setSound(alertSoundUri())
+            .setDefaults(NotificationCompat.DEFAULT_VIBRATE)
             .build()
         getSystemService(NotificationManager::class.java)
             .notify(OFFER_NOTIFICATION_ID, notification)
@@ -393,6 +408,8 @@ class DriverForegroundService : Service(), LocationListener {
         getSystemService(NotificationManager::class.java)
             .notify(MESSAGE_NOTIFICATION_ID, notification)
     }
+
+    private fun alertSoundUri() = Uri.parse("android.resource://$packageName/${R.raw.quiacago_alert}")
 
     private fun utcNow(): String {
         val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US)

@@ -5,7 +5,8 @@ import '../../core/theme/app_colors.dart';
 import '../../services/support_service.dart';
 
 class SupportScreen extends StatefulWidget {
-  const SupportScreen({super.key});
+  const SupportScreen({super.key, this.tripId});
+  final String? tripId;
 
   @override
   State<SupportScreen> createState() => _SupportScreenState();
@@ -40,6 +41,13 @@ class _SupportScreenState extends State<SupportScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          if (widget.tripId != null)
+            Card(
+                child: ListTile(
+              leading: const Icon(LucideIcons.receipt),
+              title: const Text('Consulta sobre un viaje'),
+              subtitle: Text('Identificador: ${widget.tripId}'),
+            )),
           Card(
             color: BrandColors.dangerSoft,
             child: Padding(
@@ -107,8 +115,9 @@ class _SupportScreenState extends State<SupportScreen> {
                       Expanded(
                         child: FilledButton.icon(
                           onPressed: config?.supportPhone.isNotEmpty == true
-                              ? () => _run(() => SupportService()
-                                  .openWhatsApp(config!.supportPhone))
+                              ? () => _run(() => SupportService().openWhatsApp(
+                                  config!.supportPhone,
+                                  tripId: widget.tripId))
                               : null,
                           icon: const Icon(LucideIcons.messageCircle),
                           label: const Text('WHATSAPP'),

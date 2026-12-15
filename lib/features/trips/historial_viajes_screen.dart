@@ -166,7 +166,7 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
         border: hasBorderLeft
             ? const Border(left: BorderSide(color: AppColors.primary, width: 4))
             : Border.all(color: AppColors.surfaceContainerHigh),
-        boxShadow: [
+        boxShadow: const [
           BrandShadow.card,
         ],
       ),

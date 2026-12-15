@@ -95,6 +95,31 @@ class AuthService {
     return Map<String, dynamic>.from(rows.first);
   }
 
+  Future<Map<String, dynamic>> updateDriverVehicle({
+    required String make,
+    required String model,
+    required String color,
+    required int? year,
+    required String plate,
+    required String taxiNumber,
+    required String? photoPath,
+    required bool sharePhone,
+    required bool whatsappEnabled,
+  }) async {
+    final result = await _client.rpc('update_my_driver_vehicle', params: {
+      'p_make': make.trim(),
+      'p_model': model.trim(),
+      'p_color': color.trim(),
+      'p_year': year,
+      'p_plate': plate.trim(),
+      'p_taxi_number': taxiNumber.trim(),
+      'p_photo_path': photoPath,
+      'p_share_phone': sharePhone,
+      'p_whatsapp_enabled': whatsappEnabled,
+    });
+    return Map<String, dynamic>.from(result as Map);
+  }
+
   Future<void> logout() async {
     // El cierre local debe completarse aun si una red o un plugin falla.
     try {

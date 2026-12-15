@@ -1,5 +1,6 @@
 import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/auth_service.dart';
@@ -268,6 +269,10 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
     final visibleDrivers = _visibleDrivers;
     return Scaffold(
       appBar: AppBar(title: const Text('Conductores municipales'), actions: [
+        IconButton(
+            tooltip: 'Reseñas reportadas',
+            onPressed: () => context.push('/admin-resenas'),
+            icon: const Icon(LucideIcons.messagesSquare)),
         IconButton(
             tooltip: 'Actualizar',
             onPressed: _loading ? null : _load,

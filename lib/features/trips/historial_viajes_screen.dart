@@ -1,3 +1,5 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/trip_service.dart';
@@ -45,13 +47,13 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
+        backgroundColor: BrandColors.transparent,
         elevation: 0,
         title: const Text(
           'QuiacaGo Conductor',
           style: TextStyle(
-            color: AppColors.primary,
-            fontWeight: FontWeight.w800,
+            color: BrandColors.primaryPressed,
+            fontWeight: FontWeight.w700,
             fontSize: 20,
           ),
         ),
@@ -66,16 +68,16 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
                   const Text(
                     'Historial de Viajes',
                     style: TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      color: BrandColors.primaryPressed,
                     ),
                   ),
                   const SizedBox(height: 4),
                   const Text(
                     'Registro real de servicios asignados y completados en La Quiaca.',
                     style: TextStyle(
-                        fontSize: 13, color: AppColors.onSurfaceVariant),
+                        fontSize: 14, color: AppColors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 20),
                   if (_trips.isEmpty)
@@ -83,22 +85,21 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
                       padding: const EdgeInsets.all(24),
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: BrandColors.card,
                         borderRadius: BorderRadius.circular(20),
                         border:
                             Border.all(color: AppColors.surfaceContainerHigh),
                       ),
                       child: const Column(
                         children: [
-                          Icon(Icons.history_outlined,
-                              size: 48, color: AppColors.outline),
+                          CardonLogo(size: 64, color: BrandColors.inkMuted),
                           SizedBox(height: 12),
                           Text(
                             'Sin viajes registrados aún',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16,
-                                color: AppColors.primary),
+                                color: BrandColors.primaryPressed),
                           ),
                           SizedBox(height: 4),
                           Text(
@@ -160,17 +161,13 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BrandColors.card,
         borderRadius: BorderRadius.circular(20),
         border: hasBorderLeft
             ? const Border(left: BorderSide(color: AppColors.primary, width: 4))
             : Border.all(color: AppColors.surfaceContainerHigh),
         boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
+          BrandShadow.card,
         ],
       ),
       child: Column(
@@ -193,7 +190,7 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
                   child: Text(
                     paymentIssueLabel ?? 'Cancelado',
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold,
                       color: AppColors.statusCancelled,
                     ),
@@ -204,8 +201,8 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
                   amount,
                   style: const TextStyle(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.primary,
+                    fontWeight: FontWeight.w700,
+                    color: BrandColors.primaryPressed,
                   ),
                 ),
             ],
@@ -213,7 +210,8 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              const Icon(Icons.circle, size: 12, color: AppColors.secondary),
+              const Icon(LucideIcons.circle,
+                  size: 12, color: AppColors.secondary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -230,7 +228,8 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
           const SizedBox(height: 6),
           Row(
             children: [
-              const Icon(Icons.circle, size: 12, color: AppColors.primary),
+              const Icon(LucideIcons.circle,
+                  size: 12, color: AppColors.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -252,7 +251,7 @@ class _HistorialViajesScreenState extends State<HistorialViajesScreen> {
                 style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.primary)),
+                    color: BrandColors.primaryPressed)),
           ],
         ],
       ),

@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
@@ -118,10 +119,10 @@ class _DocumentacionConductorScreenState
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('CANCELAR')),
+                child: const Text('Cancelar')),
             FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('ACTUALIZAR')),
+                child: const Text('Actualizar')),
           ],
         ),
       );
@@ -189,7 +190,6 @@ class _DocumentacionConductorScreenState
       backgroundColor: AppColors.backgroundLight,
       appBar: AppBar(
         title: const Text('Mi legajo de conductor'),
-        backgroundColor: AppColors.primary,
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
@@ -231,14 +231,14 @@ class _DocumentacionConductorScreenState
       _ => AppColors.statusPending,
     };
     final statusLabel = switch (status) {
-      'approved' => 'APROBADO',
-      'rejected' => 'RECHAZADO',
-      'expired' => 'VENCIDO',
+      'approved' => 'Aprobado',
+      'rejected' => 'Rechazado',
+      'expired' => 'Vencido',
       'pending' => 'EN REVISIÓN',
-      _ => 'FALTA CARGAR',
+      _ => 'Falta cargar',
     };
     final label = needsExpiryAttention
-        ? (daysUntilExpiry < 0 ? 'VENCIDO' : 'VENCE PRONTO')
+        ? (daysUntilExpiry < 0 ? 'Vencido' : 'Vence pronto')
         : statusLabel;
     final displayColor = needsExpiryAttention
         ? (daysUntilExpiry < 0
@@ -255,7 +255,7 @@ class _DocumentacionConductorScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              Icon(Icons.description_outlined, color: displayColor),
+              Icon(LucideIcons.fileText, color: displayColor),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(title,
@@ -264,7 +264,7 @@ class _DocumentacionConductorScreenState
               Text(label,
                   style: TextStyle(
                       color: displayColor,
-                      fontSize: 11,
+                      fontSize: 12,
                       fontWeight: FontWeight.bold)),
             ]),
             if (expiryText != null) ...[
@@ -281,7 +281,7 @@ class _DocumentacionConductorScreenState
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF1F2),
+                  color: BrandColors.dangerSoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text('Observación: $reviewNote',
@@ -295,7 +295,7 @@ class _DocumentacionConductorScreenState
               if (document != null)
                 TextButton.icon(
                   onPressed: () => _open(document),
-                  icon: const Icon(Icons.visibility_outlined),
+                  icon: const Icon(LucideIcons.eye),
                   label: const Text('VER'),
                 ),
               const Spacer(),
@@ -313,8 +313,8 @@ class _DocumentacionConductorScreenState
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.upload_file_outlined),
-                label: Text(document == null ? 'CARGAR' : 'ACTUALIZAR'),
+                    : const Icon(LucideIcons.fileUp),
+                label: Text(document == null ? 'Cargar' : 'Actualizar'),
               ),
             ]),
           ],
@@ -334,24 +334,24 @@ class _DocumentacionConductorScreenState
       message =
           'Te faltan ${summary.missing.length} documentos para completar el legajo.';
       color = AppColors.statusRejected;
-      icon = Icons.pending_actions_outlined;
+      icon = LucideIcons.clock;
     } else if (summary.expired.isNotEmpty) {
       message = 'Tenés documentación vencida o sin fecha válida.';
       color = AppColors.statusRejected;
-      icon = Icons.event_busy_outlined;
+      icon = LucideIcons.calendarX;
     } else if (summary.rejected.isNotEmpty) {
       message =
           'Administración pidió reemplazar ${summary.rejected.length} documento(s).';
       color = AppColors.statusRejected;
-      icon = Icons.error_outline;
+      icon = LucideIcons.alertCircle;
     } else if (summary.pending.isNotEmpty) {
       message = 'Tu legajo está completo y espera revisión administrativa.';
       color = AppColors.statusPending;
-      icon = Icons.hourglass_top_outlined;
+      icon = LucideIcons.hourglass;
     } else {
       message = 'Tu documentación está completa, vigente y aprobada.';
       color = AppColors.statusAvailable;
-      icon = Icons.verified_outlined;
+      icon = LucideIcons.badgeCheck;
     }
     return Card(
       child: Padding(
@@ -363,7 +363,7 @@ class _DocumentacionConductorScreenState
             Expanded(
                 child: Text(message,
                     style:
-                        TextStyle(color: color, fontWeight: FontWeight.w800))),
+                        TextStyle(color: color, fontWeight: FontWeight.w700))),
           ]),
           const SizedBox(height: 12),
           LinearProgressIndicator(
@@ -390,15 +390,15 @@ class _DocumentacionConductorScreenState
       child: Padding(
         padding: const EdgeInsets.all(28),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.cloud_off_outlined,
+          const Icon(LucideIcons.cloudOff,
               size: 52, color: AppColors.textSecondary),
           const SizedBox(height: 12),
           Text(_loadError!, textAlign: TextAlign.center),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: _load,
-            icon: const Icon(Icons.refresh),
-            label: const Text('REINTENTAR'),
+            icon: const Icon(LucideIcons.refreshCw),
+            label: const Text('Reintentar'),
           ),
         ]),
       ),

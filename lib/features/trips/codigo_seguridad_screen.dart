@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -95,17 +96,17 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: BrandColors.surface,
         elevation: 0,
         title: const Row(
           children: [
-            Icon(Icons.local_taxi, color: AppColors.primary, size: 24),
+            Icon(LucideIcons.car, color: AppColors.primary, size: 24),
             SizedBox(width: 8),
             Text(
               'QuiacaGo Conductor',
               style: TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w800,
+                color: BrandColors.primaryPressed,
+                fontWeight: FontWeight.w700,
                 fontSize: 20,
               ),
             ),
@@ -114,7 +115,7 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
         actions: [
           IconButton(
             tooltip: 'Ayuda y emergencia',
-            icon: const Icon(Icons.support_agent_outlined,
+            icon: const Icon(LucideIcons.headphones,
                 color: AppColors.onSurface, size: 24),
             onPressed: () => context.push('/soporte'),
           ),
@@ -155,7 +156,7 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                   markers: [
                     Marker(
                       point: _posicionMapa,
-                      child: const Icon(Icons.person_pin_circle,
+                      child: const Icon(LucideIcons.mapPin,
                           color: AppColors.primary, size: 40),
                     ),
                   ],
@@ -169,14 +170,11 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
               child: Container(
                 padding: const EdgeInsets.all(24),
                 decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                  color: BrandColors.card,
+                  borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(BrandRadius.xl)),
                   boxShadow: [
-                    BoxShadow(
-                      color: Colors.black12,
-                      blurRadius: 20,
-                      offset: Offset(0, -5),
-                    ),
+                    BrandShadow.card,
                   ],
                 ),
                 child: Column(
@@ -209,7 +207,7 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                                 color: AppColors.primaryFixedDim,
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(Icons.person,
+                              child: const Icon(LucideIcons.user,
                                   color: AppColors.primary, size: 24),
                             ),
                             const SizedBox(width: 14),
@@ -223,14 +221,14 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                                       'Pasajero',
                                   style: const TextStyle(
                                       fontSize: 18,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       color: AppColors.onSurface),
                                 ),
                                 const SizedBox(height: 2),
                                 const Text(
                                   '⭐ 4.9 • Pasajero',
                                   style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: 14,
                                       color: AppColors.onSurfaceVariant),
                                 ),
                               ],
@@ -240,12 +238,12 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                         Row(
                           children: [
                             IconButton(
-                              icon: const Icon(Icons.chat_bubble_outline,
+                              icon: const Icon(LucideIcons.messageCircle,
                                   color: AppColors.primary),
                               onPressed: () {},
                             ),
                             IconButton(
-                              icon: const Icon(Icons.phone,
+                              icon: const Icon(LucideIcons.phone,
                                   color: AppColors.primary),
                               onPressed: () {},
                             ),
@@ -261,7 +259,7 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                     // Route
                     Row(
                       children: [
-                        const Icon(Icons.adjust,
+                        const Icon(LucideIcons.circleDot,
                             color: AppColors.secondary, size: 20),
                         const SizedBox(width: 12),
                         Column(
@@ -269,13 +267,13 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                           children: [
                             const Text('Punto de encuentro',
                                 style: TextStyle(
-                                    fontSize: 11, color: AppColors.outline)),
+                                    fontSize: 12, color: AppColors.outline)),
                             Text(
                               CurrentTripSession().currentTrip?.pickupAddress ??
                                   'Punto de encuentro',
                               style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
                                   color: AppColors.onSurface),
                             ),
                           ],
@@ -285,7 +283,7 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                     const SizedBox(height: 10),
                     Row(
                       children: [
-                        const Icon(Icons.location_on,
+                        const Icon(LucideIcons.mapPin,
                             color: AppColors.primary, size: 20),
                         const SizedBox(width: 12),
                         Column(
@@ -293,15 +291,15 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                           children: [
                             const Text('Destino',
                                 style: TextStyle(
-                                    fontSize: 11, color: AppColors.outline)),
+                                    fontSize: 12, color: AppColors.outline)),
                             Text(
                               CurrentTripSession()
                                       .currentTrip
                                       ?.destinationAddress ??
                                   'Destino',
                               style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
                                   color: AppColors.onSurface),
                             ),
                           ],
@@ -314,7 +312,8 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                     if (_codeError != null) ...[
                       Text(_codeError!,
                           style: const TextStyle(
-                              color: Colors.red, fontWeight: FontWeight.bold)),
+                              color: BrandColors.danger,
+                              fontWeight: FontWeight.bold)),
                       const SizedBox(height: 10),
                     ],
 
@@ -370,13 +369,13 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                                   },
                                   style: const TextStyle(
                                     fontSize: 24,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w700,
+                                    color: BrandColors.primaryPressed,
                                   ),
                                   decoration: InputDecoration(
                                     counterText: '',
                                     filled: true,
-                                    fillColor: Colors.white,
+                                    fillColor: BrandColors.card,
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(16),
                                       borderSide: const BorderSide(
@@ -405,14 +404,15 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                       height: 52,
                       child: ElevatedButton.icon(
                         onPressed: _validating ? null : _validarEIniciar,
-                        icon: const Icon(Icons.play_arrow, color: Colors.white),
+                        icon: const Icon(LucideIcons.play,
+                            color: BrandColors.card),
                         label: const Text(
                           'Iniciar Viaje',
                           style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w800),
+                              fontSize: 16, fontWeight: FontWeight.w700),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF6B8BB9),
+                          backgroundColor: BrandColors.secondary,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(40),
                           ),

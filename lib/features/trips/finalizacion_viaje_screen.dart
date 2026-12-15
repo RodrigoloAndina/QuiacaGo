@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -127,12 +128,12 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('CANCELAR')),
+                child: const Text('Cancelar')),
             FilledButton(
               style: FilledButton.styleFrom(
                   backgroundColor: AppColors.statusCancelled),
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('REGISTRAR RECLAMO'),
+              child: const Text('Registrar reclamo'),
             ),
           ],
         ),
@@ -179,7 +180,7 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text('VOLVER')),
+                    child: const Text('Volver')),
                 FilledButton(
                     onPressed: () => Navigator.pop(context, true),
                     child: const Text('SÍ, RECIBÍ EL EFECTIVO'))
@@ -212,12 +213,11 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
     return Scaffold(
       appBar: AppBar(
           title: const Text('Finalizar viaje'),
-          backgroundColor: AppColors.primary,
           actions: [
             IconButton(
               tooltip: 'Ayuda y emergencia',
               onPressed: () => context.push('/soporte'),
-              icon: const Icon(Icons.support_agent_outlined),
+              icon: const Icon(LucideIcons.headphones),
             ),
           ]),
       body: Center(
@@ -229,12 +229,8 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
                 child: Padding(
               padding: const EdgeInsets.all(28),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(
-                    _waitingPayment
-                        ? Icons.payments_outlined
-                        : Icons.pin_outlined,
-                    size: 64,
-                    color: AppColors.primary),
+                Icon(_waitingPayment ? LucideIcons.banknote : LucideIcons.pin,
+                    size: 64, color: AppColors.primary),
                 const SizedBox(height: 16),
                 Text(
                     _waitingPayment
@@ -242,7 +238,7 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
                         : 'Código de finalización',
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.bold)),
+                        fontSize: 24, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 Text(
                     _waitingPayment
@@ -257,7 +253,7 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
                       maxLength: 4,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                          fontSize: 30,
+                          fontSize: 32,
                           letterSpacing: 12,
                           fontWeight: FontWeight.bold),
                       decoration: const InputDecoration(
@@ -266,14 +262,15 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
                   if (_error != null)
                     Text(_error!,
                         style: const TextStyle(
-                            color: Colors.red, fontWeight: FontWeight.bold)),
+                            color: BrandColors.danger,
+                            fontWeight: FontWeight.bold)),
                   const SizedBox(height: 14),
                   SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
                         onPressed: _validating ? null : _validate,
                         child: Text(
-                            _validating ? 'VALIDANDO…' : 'VALIDAR Y COBRAR'),
+                            _validating ? 'VALIDANDO…' : 'Validar y cobrar'),
                       )),
                 ] else ...[
                   const SizedBox(height: 24),
@@ -298,9 +295,9 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.report_problem_outlined),
+                          : const Icon(LucideIcons.alertTriangle),
                       label: Text(_reportingUnpaid
-                          ? 'REGISTRANDO...'
+                          ? 'Registrando...'
                           : 'NO RECIBÍ EL PAGO'),
                     ),
                   ),

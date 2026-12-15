@@ -1,3 +1,5 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -125,17 +127,17 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
             Center(
               child: Column(
                 children: [
-                  const CircleAvatar(
-                    radius: 48,
-                    backgroundColor: AppColors.primary,
-                    child: Icon(Icons.person, size: 56, color: Colors.white),
-                  ),
+                  BrandAvatar(
+                      verified: DateTime.tryParse(session.approvedUntil ?? '')
+                              ?.isAfter(DateTime.now()) ??
+                          false,
+                      size: 64),
                   const SizedBox(height: 12),
                   Text(session.fullName,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                          fontSize: 24,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.textPrimary)),
                   const SizedBox(height: 4),
                   Text(
@@ -143,9 +145,16 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
                         ? session.phone
                         : 'Conductor habilitado · La Quiaca',
                     style: const TextStyle(
-                        fontSize: 13, color: AppColors.textSecondary),
+                        fontSize: 14, color: AppColors.textSecondary),
                   ),
                   const SizedBox(height: 12),
+                  if (DateTime.tryParse(session.approvedUntil ?? '')
+                          ?.isAfter(DateTime.now()) ??
+                      false)
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: BrandSpace.sm),
+                      child: BrandBadge(label: 'Chofer verificado'),
+                    ),
                   _ratingBadge(),
                 ],
               ),
@@ -153,7 +162,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
             const SizedBox(height: 28),
             _sectionCard(
               title: 'Información personal',
-              icon: Icons.badge_outlined,
+              icon: LucideIcons.contact,
               children: [
                 _infoRow('Nombre completo', session.fullName),
                 _infoRow('Teléfono',
@@ -171,8 +180,8 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
                         width: 18,
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.edit_outlined),
-                label: const Text('EDITAR MIS DATOS Y EL TAXI'),
+                    : const Icon(LucideIcons.pencil),
+                label: const Text('Editar mis datos y el taxi'),
               ),
             ),
             const SizedBox(height: 16),
@@ -182,7 +191,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
             const SizedBox(height: 16),
             _sectionCard(
               title: 'Taxi asignado',
-              icon: Icons.local_taxi_outlined,
+              icon: LucideIcons.car,
               children: [
                 _infoRow(
                     'Móvil',
@@ -197,7 +206,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
             const SizedBox(height: 16),
             _sectionCard(
               title: 'Comentarios recientes',
-              icon: Icons.reviews_outlined,
+              icon: LucideIcons.messagesSquare,
               children: [
                 if (_loadingRatings)
                   const Padding(
@@ -220,18 +229,18 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
             Card(
               child: Column(children: [
                 ListTile(
-                  leading:
-                      const Icon(Icons.support_agent, color: AppColors.primary),
+                  leading: const Icon(LucideIcons.headphones,
+                      color: AppColors.primary),
                   title: const Text('Ayuda y emergencia'),
                   subtitle:
                       const Text('Soporte, incidentes y llamada de emergencia'),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: const Icon(LucideIcons.chevronRight),
                   onTap: () => context.push('/soporte'),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   enabled: !_deletingAccount,
-                  leading: const Icon(Icons.delete_forever_outlined,
+                  leading: const Icon(LucideIcons.trash2,
                       color: AppColors.statusCancelled),
                   title: const Text('Eliminar mi cuenta',
                       style: TextStyle(color: AppColors.statusCancelled)),
@@ -266,13 +275,13 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('CANCELAR')),
+              child: const Text('Cancelar')),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: AppColors.statusCancelled),
             onPressed: () => Navigator.pop(
                 context, controller.text.trim().toUpperCase() == 'ELIMINAR'),
-            child: const Text('ELIMINAR CUENTA'),
+            child: const Text('Eliminar cuenta'),
           ),
         ],
       ),
@@ -339,13 +348,12 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Row(children: [
-              Icon(Icons.folder_copy_outlined,
-                  color: AppColors.primary, size: 21),
+              Icon(LucideIcons.folder, color: AppColors.primary, size: 21),
               SizedBox(width: 10),
               Text('Documentación del conductor',
                   style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary)),
             ]),
             const Divider(),
@@ -367,8 +375,8 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
                         await context.push('/documentacion');
                         await _loadDocuments();
                       },
-                icon: const Icon(Icons.upload_file_outlined),
-                label: const Text('CARGAR O ACTUALIZAR DOCUMENTOS'),
+                icon: const Icon(LucideIcons.fileUp),
+                label: const Text('Cargar o actualizar documentos'),
               ),
             ),
           ],
@@ -383,7 +391,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            const Icon(Icons.phone_android_outlined, color: AppColors.primary),
+            const Icon(LucideIcons.smartphone, color: AppColors.primary),
             const SizedBox(width: 12),
             const Expanded(
               child: Text(
@@ -396,7 +404,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
                 await context.push('/verificar-telefono');
                 if (mounted) setState(() {});
               },
-              child: const Text('VERIFICAR'),
+              child: const Text('Verificar'),
             ),
           ],
         ),
@@ -414,27 +422,27 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
     if (_ratingsError != null) {
       return TextButton.icon(
         onPressed: _loadRatings,
-        icon: const Icon(Icons.refresh),
-        label: const Text('REINTENTAR CALIFICACIONES'),
+        icon: const Icon(LucideIcons.refreshCw),
+        label: const Text('Reintentar calificaciones'),
       );
     }
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF7ED),
+        color: BrandColors.warningSoft,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.star, color: Color(0xFFF59E0B), size: 20),
+          RatingStars(value: _average),
           const SizedBox(width: 5),
           Text(
             _ratings.isEmpty
                 ? 'Sin calificaciones todavía'
                 : '${_average.toStringAsFixed(1)} · ${_ratings.length} ${_ratings.length == 1 ? 'viaje' : 'viajes'}',
             style: const TextStyle(
-                color: AppColors.textPrimary, fontWeight: FontWeight.w800),
+                color: AppColors.textPrimary, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -458,8 +466,8 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
             children: List.generate(
               5,
               (index) => Icon(
-                index < stars ? Icons.star : Icons.star_border,
-                color: const Color(0xFFF59E0B),
+                index < stars ? LucideIcons.star : LucideIcons.star,
+                color: BrandColors.warningText,
                 size: 17,
               ),
             ),
@@ -490,7 +498,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
               Text(title,
                   style: const TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.textPrimary)),
             ]),
             const Divider(),
@@ -544,7 +552,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
             child:
                 Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Text('Editar perfil del conductor',
-                  style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               const Text(
                 'Mantené estos datos actualizados. Un cambio del vehículo puede requerir una nueva revisión municipal.',
@@ -615,7 +623,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
                       Navigator.pop(context, true);
                     }
                   },
-                  child: const Text('GUARDAR CAMBIOS'),
+                  child: const Text('Guardar cambios'),
                 ),
               ),
             ]),
@@ -660,7 +668,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
             context: context,
             barrierDismissible: false,
             builder: (context) => AlertDialog(
-              icon: const Icon(Icons.fact_check_outlined,
+              icon: const Icon(LucideIcons.clipboardCheck,
                   color: AppColors.statusPending, size: 40),
               title: const Text('Datos guardados'),
               content: const Text(
@@ -668,7 +676,7 @@ class _PerfilUsuarioScreenState extends State<PerfilUsuarioScreen> {
               actions: [
                 FilledButton(
                     onPressed: () => Navigator.pop(context),
-                    child: const Text('ENTENDIDO')),
+                    child: const Text('Entendido')),
               ],
             ),
           );

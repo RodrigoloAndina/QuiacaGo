@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -149,14 +150,13 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Esperando al Pasajero'),
-        backgroundColor: AppColors.primary,
+        title: const Text('Esperando al pasajero'),
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
             tooltip: 'Ayuda y emergencia',
             onPressed: () => context.push('/soporte'),
-            icon: const Icon(Icons.support_agent_outlined),
+            icon: const Icon(LucideIcons.headphones),
           ),
         ],
       ),
@@ -201,11 +201,11 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                           color: AppColors.primary,
                           shape: BoxShape.circle,
                           boxShadow: [
-                            BoxShadow(color: Colors.black26, blurRadius: 10)
+                            BoxShadow(color: BrandColors.border, blurRadius: 10)
                           ],
                         ),
-                        child: const Icon(Icons.directions_car,
-                            color: Colors.white, size: 30),
+                        child: const Icon(LucideIcons.car,
+                            color: BrandColors.card, size: 30),
                       ),
                     ),
                   ],
@@ -221,14 +221,10 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: BrandColors.card,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
+                    BrandShadow.card,
                   ],
                 ),
                 child: Column(
@@ -245,11 +241,11 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.access_time_filled,
+                          Icon(LucideIcons.clock,
                               color: AppColors.statusPending, size: 18),
                           SizedBox(width: 8),
                           Text(
-                            'ESPERANDO EN EL PUNTO DE RECOGIDA',
+                            'Esperando en el punto de recogida',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -286,9 +282,9 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                         Expanded(
                           child: OutlinedButton.icon(
                             onPressed: _hacerLlamada,
-                            icon: const Icon(Icons.phone,
+                            icon: const Icon(LucideIcons.phone,
                                 color: AppColors.primary),
-                            label: const Text('LLAMAR',
+                            label: const Text('Llamar',
                                 style: TextStyle(fontWeight: FontWeight.bold)),
                             style: OutlinedButton.styleFrom(
                               padding: const EdgeInsets.symmetric(vertical: 12),
@@ -302,8 +298,8 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                         Expanded(
                           child: ElevatedButton.icon(
                             onPressed: _abrirWhatsApp,
-                            icon: const Icon(Icons.chat_outlined,
-                                color: Colors.white),
+                            icon: const Icon(LucideIcons.messageCircle,
+                                color: BrandColors.card),
                             label: const Text('WHATSAPP',
                                 style: TextStyle(fontWeight: FontWeight.bold)),
                             style: ElevatedButton.styleFrom(
@@ -325,11 +321,12 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                       height: 52,
                       child: ElevatedButton.icon(
                         onPressed: () => context.push('/codigo-seguridad'),
-                        icon: const Icon(Icons.lock_open, color: Colors.white),
+                        icon: const Icon(LucideIcons.unlock,
+                            color: BrandColors.card),
                         label: const Text(
-                          'INGRESAR PIN E INICIAR VIAJE',
+                          'Ingresar PIN e iniciar viaje',
                           style: TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.bold),
+                              fontSize: 16, fontWeight: FontWeight.bold),
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
@@ -342,11 +339,11 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                     const SizedBox(height: 8),
                     TextButton.icon(
                       onPressed: _cancellingTrip ? null : _cancelarYReasignar,
-                      icon: const Icon(Icons.cancel_outlined),
+                      icon: const Icon(LucideIcons.xCircle),
                       label: Text(_cancellingTrip
-                          ? 'CANCELANDO...'
+                          ? 'Cancelando...'
                           : _remainingNoShow == Duration.zero
-                              ? 'CANCELAR / PASAJERO AUSENTE'
+                              ? 'Cancelar / pasajero ausente'
                               : 'CANCELAR O REASIGNAR · AUSENTE EN ${_remainingNoShow.inMinutes}:${(_remainingNoShow.inSeconds % 60).toString().padLeft(2, '0')}'),
                       style: TextButton.styleFrom(
                           foregroundColor: AppColors.statusCancelled),

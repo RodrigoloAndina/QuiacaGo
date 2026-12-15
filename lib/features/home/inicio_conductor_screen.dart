@@ -1,3 +1,5 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -131,7 +133,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
               actions: [
                 TextButton(
                     onPressed: () => Navigator.pop(context, false),
-                    child: const Text('CANCELAR')),
+                    child: const Text('Cancelar')),
                 ElevatedButton(
                     onPressed: () => Navigator.pop(context, true),
                     child: const Text('CERRAR SESIÓN')),
@@ -176,7 +178,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('ENTENDIDO'),
+              child: const Text('Entendido'),
             ),
           ],
         ),
@@ -329,7 +331,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
       context: context,
       isScrollControlled: true,
       isDismissible: false,
-      backgroundColor: Colors.transparent,
+      backgroundColor: BrandColors.transparent,
       builder: (context) => NuevoPedidoModal(
         trip: viaje,
         driverId: _driverId,
@@ -361,11 +363,11 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: BrandColors.surface,
         elevation: 0,
         title: const Row(
           children: [
-            Icon(Icons.local_taxi, color: AppColors.primary, size: 24),
+            Icon(LucideIcons.car, color: AppColors.primary, size: 24),
             SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -373,8 +375,8 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.w800,
+                    color: BrandColors.primaryPressed,
+                    fontWeight: FontWeight.w700,
                     fontSize: 20),
               ),
             ),
@@ -384,7 +386,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
           IconButton(
             tooltip: 'Cerrar sesión',
             onPressed: _cerrarSesion,
-            icon: const Icon(Icons.logout, color: AppColors.primary),
+            icon: const Icon(LucideIcons.logOut, color: AppColors.primary),
           ),
         ],
       ),
@@ -423,16 +425,11 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                         decoration: BoxDecoration(
                           color: AppColors.primary,
                           shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.25),
-                                blurRadius: 10,
-                                offset: const Offset(0, 4))
-                          ],
+                          boxShadow: [BrandShadow.card],
                         ),
                         child: const Center(
-                            child: Icon(Icons.directions_car,
-                                color: Colors.white, size: 24)),
+                            child: Icon(LucideIcons.car,
+                                color: BrandColors.card, size: 24)),
                       ),
                     ),
                   ],
@@ -447,14 +444,10 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
               child: Container(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
                 decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                  boxShadow: [
-                    BoxShadow(
-                        color: Colors.black12,
-                        blurRadius: 20,
-                        offset: Offset(0, -5))
-                  ],
+                  color: BrandColors.card,
+                  borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(BrandRadius.xl)),
+                  boxShadow: [BrandShadow.card],
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -510,56 +503,43 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                       ],
                     ),
                     const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        onPressed: _isConnecting
-                            ? null
-                            : () async {
-                                bool changedSuccessfully = true;
-                                if (_isConnected) {
-                                  _desconectarse();
-                                } else {
-                                  changedSuccessfully = await _conectarse();
-                                }
-                                if (!mounted ||
-                                    _isConnecting ||
-                                    !changedSuccessfully) {
-                                  return;
-                                }
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(_isConnected
-                                        ? 'Disponible. Esperando solicitudes reales...'
-                                        : 'Desconectado.'),
-                                    backgroundColor: _isConnected
-                                        ? AppColors.statusAvailable
-                                        : AppColors.outline,
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              },
-                        icon: const Icon(Icons.power_settings_new,
-                            color: Colors.white),
-                        label: Text(
-                          _isConnecting
-                              ? 'CONECTANDO...'
-                              : (_isConnected ? 'DESCONECTARSE' : 'CONECTARSE'),
-                          style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1.0),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _isConnected
-                              ? AppColors.statusCancelled
-                              : AppColors.primary,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(40)),
-                        ),
-                      ),
-                    ),
+                    BrandCard(
+                        child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text('Estoy disponible',
+                          style: BrandType.heading(16)),
+                      value: _isConnected,
+                      trackColor: WidgetStateProperty.resolveWith((states) =>
+                          states.contains(WidgetState.selected)
+                              ? BrandColors.success
+                              : BrandColors.border),
+                      onChanged: _isConnecting
+                          ? null
+                          : (available) async {
+                              bool changedSuccessfully = true;
+                              if (!available) {
+                                _desconectarse();
+                              } else {
+                                changedSuccessfully = await _conectarse();
+                              }
+                              if (!mounted ||
+                                  _isConnecting ||
+                                  !changedSuccessfully) {
+                                return;
+                              }
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(_isConnected
+                                      ? 'Disponible. Esperando solicitudes reales...'
+                                      : 'Desconectado.'),
+                                  backgroundColor: _isConnected
+                                      ? AppColors.statusAvailable
+                                      : AppColors.outline,
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            },
+                    )),
                     const SizedBox(height: 20),
                     Row(
                       children: [
@@ -573,7 +553,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Row(children: [
-                                  Icon(Icons.account_balance_wallet_outlined,
+                                  Icon(LucideIcons.wallet,
                                       size: 16, color: AppColors.outline),
                                   SizedBox(width: 4),
                                   Text('Ganancias hoy',
@@ -584,9 +564,10 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                                 const SizedBox(height: 4),
                                 Text('\$${_gananciasHoy.toStringAsFixed(2)}',
                                     style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primary)),
+                                        fontFamily: BrandType.headingFont,
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w700,
+                                        color: BrandColors.ink)),
                               ],
                             ),
                           ),
@@ -602,7 +583,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 const Row(children: [
-                                  Icon(Icons.access_time,
+                                  Icon(LucideIcons.clock,
                                       size: 16, color: AppColors.outline),
                                   SizedBox(width: 4),
                                   Text('Viajes',
@@ -613,9 +594,9 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
                                 const SizedBox(height: 4),
                                 Text('$_viajesHoy',
                                     style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.primary)),
+                                        fontSize: 24,
+                                        fontWeight: FontWeight.w700,
+                                        color: BrandColors.primaryPressed)),
                               ],
                             ),
                           ),
@@ -654,16 +635,16 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
         },
         items: const [
           BottomNavigationBarItem(
-              icon: Icon(Icons.map_outlined),
-              activeIcon: Icon(Icons.map),
+              icon: Icon(LucideIcons.map),
+              activeIcon: Icon(LucideIcons.map),
               label: 'Inicio'),
           BottomNavigationBarItem(
-              icon: Icon(Icons.attach_money), label: 'Ganancias'),
+              icon: Icon(LucideIcons.dollarSign), label: 'Ganancias'),
           BottomNavigationBarItem(
-              icon: Icon(Icons.history), label: 'Historial'),
+              icon: Icon(LucideIcons.history), label: 'Historial'),
           BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
+              icon: Icon(LucideIcons.user),
+              activeIcon: Icon(LucideIcons.user),
               label: 'Perfil'),
         ],
       ),

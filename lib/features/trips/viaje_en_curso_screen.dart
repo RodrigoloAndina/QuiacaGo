@@ -1,3 +1,6 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import '../../core/theme/tokens.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -199,7 +202,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                       Polyline(
                         points: _rutaPuntos,
                         strokeWidth: 6.5,
-                        color: const Color(0xFF0052FF),
+                        color: BrandColors.primary,
                         strokeCap: StrokeCap.round,
                         strokeJoin: StrokeJoin.round,
                       ),
@@ -212,44 +215,14 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                       width: 44,
                       height: 44,
                       alignment: Alignment.center,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF00327D),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: const Center(
-                            child: Icon(Icons.navigation,
-                                color: Colors.white, size: 24)),
-                      ),
+                      child: const BrandMapMarker(type: MapMarkerType.driver),
                     ),
                     Marker(
                       point: _destinoPos,
                       width: 44,
                       height: 44,
                       alignment: Alignment.center,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEF4444),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: const Center(
-                            child: Icon(Icons.location_on,
-                                color: Colors.white, size: 26)),
-                      ),
+                      child: const BrandMapMarker(type: MapMarkerType.pickup),
                     ),
                   ],
                 ),
@@ -264,14 +237,10 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
+                color: BrandColors.ink,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    blurRadius: 15,
-                    offset: const Offset(0, 6),
-                  ),
+                  BrandShadow.card,
                 ],
               ),
               child: Row(
@@ -279,11 +248,11 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2563EB),
+                      color: BrandColors.secondary,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.location_on_outlined,
-                        color: Colors.white, size: 28),
+                    child: const Icon(LucideIcons.mapPin,
+                        color: BrandColors.card, size: 28),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -295,7 +264,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                               ? 'Calculando ruta por calles...'
                               : 'Hacia el destino',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: BrandColors.card,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -306,8 +275,8 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 13,
+                            color: BrandColors.inkSoft,
+                            fontSize: 14,
                           ),
                         ),
                       ],
@@ -325,7 +294,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
               heroTag: 'support-trip-in-progress',
               tooltip: 'Ayuda y emergencia',
               onPressed: () => context.push('/soporte'),
-              child: const Icon(Icons.support_agent_outlined),
+              child: const Icon(LucideIcons.headphones),
             ),
           ),
 
@@ -337,14 +306,10 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: BrandColors.card,
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 24,
-                      offset: const Offset(0, -6),
-                    ),
+                    BrandShadow.card,
                   ],
                 ),
                 child: Column(
@@ -358,11 +323,11 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'DESTINO FINAL',
+                                'Destino final',
                                 style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF94A3B8)),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: BrandColors.inkSoft),
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -370,9 +335,9 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F172A)),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: BrandColors.ink),
                               ),
                             ],
                           ),
@@ -382,7 +347,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFEFF6FF),
+                            color: BrandColors.secondarySoft,
                             borderRadius: BorderRadius.circular(16),
                           ),
                           child: Text(
@@ -391,8 +356,8 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                                     TariffService.calcularPrecio()),
                             style: const TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF00327D)),
+                                fontWeight: FontWeight.w700,
+                                color: BrandColors.secondary),
                           ),
                         ),
                       ],
@@ -402,31 +367,31 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        const Icon(Icons.person,
-                            color: Color(0xFF00327D), size: 20),
+                        const Icon(LucideIcons.user,
+                            color: BrandColors.secondary, size: 20),
                         const SizedBox(width: 8),
                         Text(
                             CurrentTripSession().currentTrip?.passengerName ??
                                 'Pasajero',
                             style: const TextStyle(
-                                color: Color(0xFF0F172A),
+                                color: BrandColors.ink,
                                 fontSize: 14,
                                 fontWeight: FontWeight.bold)),
                         const Spacer(),
                         IconButton.filledTonal(
-                          icon: const Icon(Icons.phone,
-                              color: Color(0xFF00327D), size: 20),
+                          icon: const Icon(LucideIcons.phone,
+                              color: BrandColors.secondary, size: 20),
                           onPressed: _hacerLlamada,
                           style: IconButton.styleFrom(
-                              backgroundColor: const Color(0xFFEFF6FF)),
+                              backgroundColor: BrandColors.secondarySoft),
                         ),
                         const SizedBox(width: 6),
                         IconButton.filledTonal(
-                          icon: const Icon(Icons.chat_outlined,
-                              color: Color(0xFF10B981), size: 20),
+                          icon: const Icon(LucideIcons.messageCircle,
+                              color: BrandColors.success, size: 20),
                           onPressed: _abrirWhatsApp,
                           style: IconButton.styleFrom(
-                              backgroundColor: const Color(0xFFECFDF5)),
+                              backgroundColor: BrandColors.successSoft),
                         ),
                       ],
                     ),
@@ -436,22 +401,16 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                       height: 54,
                       child: ElevatedButton.icon(
                         onPressed: _finishing ? null : _llegueAlDestino,
-                        icon: const Icon(Icons.flag,
-                            color: Colors.white, size: 22),
+                        icon: const Icon(LucideIcons.flag,
+                            color: BrandColors.ink, size: 22),
                         label: Text(
                           'LLEGUÉ AL DESTINO · COBRAR ${TariffService.formatearMonto(CurrentTripSession().currentTrip?.fareAmount ?? 0)}',
                           style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 16,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.5),
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEF4444),
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
+                        style: BrandButton.style(BrandButtonVariant.primary),
                       ),
                     ),
                   ],

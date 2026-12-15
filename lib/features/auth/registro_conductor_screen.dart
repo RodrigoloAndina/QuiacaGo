@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../core/widgets/responsive_form_body.dart';
@@ -56,9 +57,10 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
   Future<void> _abrirSelectorDocumento(String tipo, String etiqueta) async {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: BrandColors.surface,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(BrandRadius.xl))),
       builder: (ctx) {
         return SafeArea(
           child: Padding(
@@ -71,18 +73,18 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: BrandColors.border,
                         borderRadius: BorderRadius.circular(2))),
                 const SizedBox(height: 14),
                 Text('Adjuntar $etiqueta',
                     style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
-                        color: AppColors.primary)),
+                        color: BrandColors.primaryPressed)),
                 const SizedBox(height: 16),
                 ListTile(
-                  leading: const Icon(Icons.camera_alt_outlined,
-                      color: AppColors.primary),
+                  leading:
+                      const Icon(LucideIcons.camera, color: AppColors.primary),
                   title: const Text('Tomar Foto con la Cámara'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -90,8 +92,8 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.photo_library_outlined,
-                      color: AppColors.primary),
+                  leading:
+                      const Icon(LucideIcons.image, color: AppColors.primary),
                   title: const Text('Seleccionar de la Galería'),
                   onTap: () {
                     Navigator.pop(ctx);
@@ -99,7 +101,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   },
                 ),
                 ListTile(
-                  leading: const Icon(Icons.picture_as_pdf_outlined,
+                  leading: const Icon(LucideIcons.fileText,
                       color: AppColors.primary),
                   title: const Text('Seleccionar Archivo (PDF / Imagen)'),
                   onTap: () {
@@ -186,7 +188,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
 
   void _mostrarSnackError(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg), backgroundColor: const Color(0xFFEF4444)),
+      SnackBar(content: Text(msg), backgroundColor: BrandColors.danger),
     );
   }
 
@@ -393,16 +395,16 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: BrandColors.surface,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.primary),
+          icon: const Icon(LucideIcons.arrowLeft, color: AppColors.primary),
           onPressed: () => context.go('/login'),
         ),
         title: const Text(
           'Registro de Conductor',
           style: TextStyle(
-              color: AppColors.primary,
+              color: BrandColors.primaryPressed,
               fontWeight: FontWeight.bold,
               fontSize: 18),
         ),
@@ -419,23 +421,23 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   'Solicitud de Alta de Conductor Habilitado',
                   style: TextStyle(
                       fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary),
+                      fontWeight: FontWeight.w700,
+                      color: BrandColors.primaryPressed),
                 ),
                 const SizedBox(height: 4),
                 const Text(
                   'Ingresa tus datos y adjunta tu documentación para ser habilitado en La Quiaca.',
-                  style: TextStyle(fontSize: 13, color: AppColors.outline),
+                  style: TextStyle(fontSize: 14, color: AppColors.outline),
                 ),
                 const SizedBox(height: 24),
 
                 // DATOS PERSONALES
                 const Text(
-                  'DATOS PERSONALES',
+                  'Datos personales',
                   style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: BrandColors.primaryPressed,
                       letterSpacing: 1),
                 ),
                 const SizedBox(height: 12),
@@ -444,8 +446,8 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   decoration: InputDecoration(
                     labelText: 'Nombre y Apellido completo',
                     hintText: 'Ej: Juan Pérez',
-                    prefixIcon: const Icon(Icons.person_outline,
-                        color: AppColors.primary),
+                    prefixIcon:
+                        const Icon(LucideIcons.user, color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
@@ -462,8 +464,8 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   decoration: InputDecoration(
                     labelText: 'Teléfono celular (+54 3885...)',
                     hintText: '+54 3885 401234',
-                    prefixIcon: const Icon(Icons.phone_outlined,
-                        color: AppColors.primary),
+                    prefixIcon:
+                        const Icon(LucideIcons.phone, color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
@@ -476,8 +478,8 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   decoration: InputDecoration(
                     labelText: 'Correo electrónico',
                     hintText: 'ejemplo@correo.com',
-                    prefixIcon: const Icon(Icons.email_outlined,
-                        color: AppColors.primary),
+                    prefixIcon:
+                        const Icon(LucideIcons.mail, color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
@@ -489,8 +491,8 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   obscureText: true,
                   decoration: InputDecoration(
                     labelText: 'Contraseña de acceso',
-                    prefixIcon: const Icon(Icons.lock_outline,
-                        color: AppColors.primary),
+                    prefixIcon:
+                        const Icon(LucideIcons.lock, color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
@@ -502,7 +504,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   obscureText: true,
                   decoration: InputDecoration(
                     labelText: 'Repetir contraseña',
-                    prefixIcon: const Icon(Icons.lock_reset_outlined,
+                    prefixIcon: const Icon(LucideIcons.keyRound,
                         color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
@@ -517,9 +519,9 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                 const Text(
                   'DATOS DEL VEHÍCULO DE TAXI',
                   style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: BrandColors.primaryPressed,
                       letterSpacing: 1),
                 ),
                 const SizedBox(height: 12),
@@ -532,7 +534,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                         decoration: InputDecoration(
                           labelText: 'Marca y Modelo',
                           hintText: 'Ej: Chevrolet Corsa',
-                          prefixIcon: const Icon(Icons.directions_car_outlined,
+                          prefixIcon: const Icon(LucideIcons.car,
                               color: AppColors.primary),
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12)),
@@ -548,7 +550,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                         controller: _patenteCtrl,
                         decoration: InputDecoration(
                           labelText: 'Patente',
-                          hintText: 'ABC 123',
+                          hintText: 'Abc 123',
                           border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(12)),
                         ),
@@ -565,7 +567,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                     labelText: 'Número de Móvil asignado',
                     hintText: 'Ej: 045',
                     prefixIcon:
-                        const Icon(Icons.numbers, color: AppColors.primary),
+                        const Icon(LucideIcons.hash, color: AppColors.primary),
                     border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12)),
                   ),
@@ -579,9 +581,9 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                 const Text(
                   'DOCUMENTACIÓN OBLIGATORIA (5 ARCHIVOS)',
                   style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: BrandColors.primaryPressed,
                       letterSpacing: 1),
                 ),
                 const SizedBox(height: 12),
@@ -613,11 +615,11 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
-                                color: Colors.white, strokeWidth: 2))
-                        : const Icon(Icons.send_rounded, color: Colors.white),
+                                color: BrandColors.card, strokeWidth: 2))
+                        : const Icon(LucideIcons.send, color: BrandColors.card),
                     label: Text(
                       _isLoading
-                          ? 'ENVIANDO LEGAJO...'
+                          ? 'Enviando legajo...'
                           : 'ENVIAR SOLICITUD A REVISIÓN',
                       style: const TextStyle(
                           fontWeight: FontWeight.bold, fontSize: 14),
@@ -644,7 +646,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: BrandColors.card,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
             color: isLoaded
@@ -654,7 +656,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
       child: Row(
         children: [
           Icon(
-            isLoaded ? Icons.check_circle_outline : Icons.cloud_upload_outlined,
+            isLoaded ? LucideIcons.checkCircle2 : LucideIcons.uploadCloud,
             color: isLoaded ? AppColors.statusAvailable : AppColors.outline,
           ),
           const SizedBox(width: 12),
@@ -665,7 +667,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 13,
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                     color: isLoaded ? AppColors.onSurface : AppColors.outline,
                   ),
@@ -674,7 +676,7 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
                   Text(
                     fileName,
                     style: const TextStyle(
-                        fontSize: 11,
+                        fontSize: 12,
                         color: AppColors.statusAvailable,
                         fontWeight: FontWeight.bold),
                     maxLines: 1,
@@ -716,9 +718,9 @@ class _RegistroConductorScreenState extends State<RegistroConductorScreen> {
         onTap: () => _seleccionarVencimiento(controller),
         decoration: InputDecoration(
           labelText: label,
-          hintText: 'DD/MM/AAAA',
+          hintText: 'Dd/mm/aaaa',
           prefixIcon:
-              const Icon(Icons.event_outlined, color: AppColors.primary),
+              const Icon(LucideIcons.calendar, color: AppColors.primary),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         ),
         validator: (value) =>

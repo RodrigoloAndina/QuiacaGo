@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
@@ -30,8 +31,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Recuperar Contraseña'),
-        backgroundColor: AppColors.primary,
+        title: const Text('Recuperar contraseña'),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -66,7 +66,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
                 const Text(
                   'Te enviaremos un código SMS de 4 dígitos para restablecer tu contraseña.',
                   style: TextStyle(
-                      fontSize: 13, color: AppColors.onSurfaceVariant),
+                      fontSize: 14, color: AppColors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 24),
                 TextField(
@@ -74,7 +74,8 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
                   keyboardType: TextInputType.phone,
                   decoration: const InputDecoration(
                     labelText: 'Número de Teléfono',
-                    prefixIcon: Icon(Icons.phone, color: AppColors.primary),
+                    prefixIcon:
+                        Icon(LucideIcons.phone, color: AppColors.primary),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -110,8 +111,8 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
                 Text(
                   _message,
                   style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.primary,
+                      fontSize: 14,
+                      color: BrandColors.primaryPressed,
                       fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 24),
@@ -156,7 +157,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
                 const Text(
                   'Ingresa una contraseña segura de al menos 6 caracteres.',
                   style: TextStyle(
-                      fontSize: 13, color: AppColors.onSurfaceVariant),
+                      fontSize: 14, color: AppColors.onSurfaceVariant),
                 ),
                 const SizedBox(height: 24),
                 TextField(
@@ -165,7 +166,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
                   decoration: const InputDecoration(
                     labelText: 'Nueva Contraseña',
                     prefixIcon:
-                        Icon(Icons.lock_outline, color: AppColors.primary),
+                        Icon(LucideIcons.lock, color: AppColors.primary),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -214,7 +215,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
             child: Text(
               '$step',
               style: TextStyle(
-                color: isActive ? Colors.white : AppColors.outline,
+                color: isActive ? BrandColors.card : AppColors.outline,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -224,7 +225,7 @@ class _RecuperarPasswordScreenState extends State<RecuperarPasswordScreen> {
         Text(
           title,
           style: TextStyle(
-            fontSize: 10,
+            fontSize: 12,
             color: isActive ? AppColors.primary : AppColors.outline,
             fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
           ),

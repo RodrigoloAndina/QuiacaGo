@@ -25,7 +25,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Mi legajo de conductor'), findsOneWidget);
-    expect(find.text('CARGAR'), findsWidgets);
+    expect(find.text('Cargar'), findsWidgets);
     expect(find.text('DNI frente'), findsOneWidget);
     expect(tester.takeException(), isNull);
 

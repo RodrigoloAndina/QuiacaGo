@@ -1,3 +1,5 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import '../../core/widgets/responsive_form_body.dart';
 import 'package:go_router/go_router.dart';
@@ -193,28 +195,14 @@ class _LoginScreenState extends State<LoginScreen> {
               Center(
                 child: Column(
                   children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: const BoxDecoration(
-                        color: AppColors.primary,
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(Icons.local_taxi,
-                          size: 40, color: Colors.white),
-                    ),
-                    const SizedBox(height: 14),
-                    const Text(
-                      'QuiacaGo Conductor',
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.primary,
-                      ),
-                    ),
+                    const CardonLogo(size: 64),
+                    const SizedBox(height: BrandSpace.sm),
+                    const LaQuiacaGoWordmark(size: 24),
+                    const SizedBox(height: BrandSpace.sm),
+                    Text('Conductor', style: BrandType.heading(16)),
                     const Text(
                       'Aplicación Exclusiva para Taxis Habilitados',
-                      style: TextStyle(fontSize: 13, color: AppColors.outline),
+                      style: TextStyle(fontSize: 14, color: AppColors.outline),
                     ),
                   ],
                 ),
@@ -223,25 +211,21 @@ class _LoginScreenState extends State<LoginScreen> {
               Container(
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: BrandColors.card,
                   borderRadius: BorderRadius.circular(24),
                   boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 20,
-                      offset: const Offset(0, 4),
-                    ),
+                    BrandShadow.card,
                   ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'ACCESO CONDUCTORES',
+                      'Acceso conductores',
                       style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: BrandColors.primaryPressed,
                         letterSpacing: 1,
                       ),
                     ),
@@ -250,20 +234,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.1),
+                          color: BrandColors.danger.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
                           children: [
-                            const Icon(Icons.error_outline,
-                                color: Color(0xFFEF4444), size: 18),
+                            const Icon(LucideIcons.alertCircle,
+                                color: BrandColors.danger, size: 18),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 _errorMessage!,
                                 style: const TextStyle(
                                     fontSize: 12,
-                                    color: Color(0xFFEF4444),
+                                    color: BrandColors.danger,
                                     fontWeight: FontWeight.w600),
                               ),
                             ),
@@ -274,7 +258,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     if (_emailNotConfirmed)
                       TextButton.icon(
                         onPressed: _resendConfirmation,
-                        icon: const Icon(Icons.mark_email_unread_outlined),
+                        icon: const Icon(LucideIcons.mail),
                         label: const Text('REENVIAR CORREO DE CONFIRMACIÓN'),
                       ),
                     const SizedBox(height: 16),
@@ -285,7 +269,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       autocorrect: false,
                       decoration: InputDecoration(
                         labelText: 'Correo electrónico',
-                        prefixIcon: const Icon(Icons.email_outlined,
+                        prefixIcon: const Icon(LucideIcons.mail,
                             color: AppColors.primary),
                         border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14)),
@@ -297,7 +281,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       obscureText: true,
                       decoration: InputDecoration(
                         labelText: 'Contraseña de Conductor',
-                        prefixIcon: const Icon(Icons.lock_outline,
+                        prefixIcon: const Icon(LucideIcons.lock,
                             color: AppColors.primary),
                         border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14)),
@@ -316,11 +300,11 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         child: _isLoading
                             ? const CircularProgressIndicator(
-                                color: Colors.white)
+                                color: BrandColors.card)
                             : const Text(
-                                'INGRESAR COMO CONDUCTOR',
+                                'Ingresar como conductor',
                                 style: TextStyle(
-                                    fontSize: 15, fontWeight: FontWeight.bold),
+                                    fontSize: 16, fontWeight: FontWeight.bold),
                               ),
                       ),
                     ),
@@ -332,14 +316,14 @@ class _LoginScreenState extends State<LoginScreen> {
                       height: 48,
                       child: OutlinedButton.icon(
                         onPressed: () => context.push('/registro-conductor'),
-                        icon: const Icon(Icons.person_add_alt_1,
+                        icon: const Icon(LucideIcons.userPlus,
                             color: AppColors.primary),
                         label: const Text(
                           '¿Nuevo Conductor? Registrate aquí',
                           style: TextStyle(
                               fontWeight: FontWeight.bold,
-                              fontSize: 13,
-                              color: AppColors.primary),
+                              fontSize: 14,
+                              color: BrandColors.primaryPressed),
                         ),
                         style: OutlinedButton.styleFrom(
                           side: const BorderSide(

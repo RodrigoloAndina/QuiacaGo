@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -97,12 +98,12 @@ class _VerificarTelefonoScreenState extends State<VerificarTelefonoScreen> {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('Verificar teléfono')),
         body: ListView(padding: const EdgeInsets.all(22), children: [
-          const Icon(Icons.verified_user_outlined,
+          const Icon(LucideIcons.shieldCheck,
               size: 64, color: AppColors.primary),
           const SizedBox(height: 16),
           const Text('Confirmá que este celular es tuyo',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           const Text(
               'Te enviaremos un código de 6 dígitos por SMS. El número verificado se usará para avisos de la Municipalidad.',
@@ -132,7 +133,7 @@ class _VerificarTelefonoScreenState extends State<VerificarTelefonoScreen> {
               child: ElevatedButton(
                   onPressed: _sending ? null : (_sent ? _verify : _sendCode),
                   child: Text(_sending
-                      ? 'PROCESANDO...'
+                      ? 'Procesando...'
                       : (_sent ? 'CONFIRMAR CÓDIGO' : 'ENVIAR CÓDIGO')))),
         ]),
       );

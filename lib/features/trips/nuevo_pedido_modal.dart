@@ -1,3 +1,5 @@
+import '../../core/widgets/brand.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -125,12 +127,12 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
       decoration: BoxDecoration(
         color: color,
         shape: BoxShape.circle,
-        border: Border.all(color: Colors.white, width: 2),
+        border: Border.all(color: BrandColors.card, width: 2),
         boxShadow: const [
-          BoxShadow(color: Colors.black26, blurRadius: 6, offset: Offset(0, 2)),
+          BrandShadow.card,
         ],
       ),
-      child: Icon(icon, color: Colors.white, size: 20),
+      child: Icon(icon, color: BrandColors.card, size: 20),
     );
   }
 
@@ -212,7 +214,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                             Polyline(
                               points: _tripRoute,
                               strokeWidth: 5,
-                              color: const Color(0xFF10B981),
+                              color: BrandColors.success,
                             ),
                         ],
                       ),
@@ -222,22 +224,21 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                           point: driver,
                           width: 38,
                           height: 38,
-                          child:
-                              _mapMarker(Icons.local_taxi, AppColors.primary),
+                          child: _mapMarker(LucideIcons.car, AppColors.primary),
                         ),
                         Marker(
                           point: _pickup,
                           width: 38,
                           height: 38,
                           child: _mapMarker(
-                              Icons.person_pin_circle, const Color(0xFF10B981)),
+                              LucideIcons.mapPin, BrandColors.success),
                         ),
                         Marker(
                           point: _destination,
                           width: 38,
                           height: 38,
                           child:
-                              _mapMarker(Icons.flag, const Color(0xFFEF4444)),
+                              _mapMarker(LucideIcons.flag, BrandColors.danger),
                         ),
                       ],
                     ),
@@ -246,7 +247,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                 if (_loadingPreview)
                   const Positioned.fill(
                     child: ColoredBox(
-                      color: Color(0x55FFFFFF),
+                      color: BrandColors.secondarySoft,
                       child: Center(child: CircularProgressIndicator()),
                     ),
                   ),
@@ -259,7 +260,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
           children: [
             Expanded(
               child: _distanceChip(
-                Icons.local_taxi,
+                LucideIcons.car,
                 approachKm > 0
                     ? '${approachKm.toStringAsFixed(1)} km hasta recoger'
                     : 'Tu ubicación',
@@ -269,11 +270,11 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
             const SizedBox(width: 8),
             Expanded(
               child: _distanceChip(
-                Icons.route,
+                LucideIcons.map,
                 tripKm > 0
                     ? '${tripKm.toStringAsFixed(1)} km de viaje'
                     : 'Ruta del viaje',
-                const Color(0xFF10B981),
+                BrandColors.success,
               ),
             ),
           ],
@@ -300,8 +301,8 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: color,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
               ),
             ),
           ),
@@ -337,7 +338,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
     if (trip == null) return const SizedBox.shrink();
 
     return Scaffold(
-      backgroundColor: Colors.black54,
+      backgroundColor: BrandColors.border,
       body: SafeArea(
           child: Center(
         child: SingleChildScrollView(
@@ -346,13 +347,10 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
             constraints: const BoxConstraints(maxWidth: 520),
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: BrandColors.card,
               borderRadius: BorderRadius.circular(32),
               boxShadow: [
-                BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
-                    blurRadius: 30,
-                    offset: const Offset(0, 10)),
+                BrandShadow.card,
               ],
             ),
             child: Column(
@@ -369,13 +367,14 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.hail, color: AppColors.primary, size: 16),
+                      Icon(LucideIcons.hand,
+                          color: AppColors.primary, size: 16),
                       SizedBox(width: 6),
-                      Text('SOLICITUD DE VIAJE',
+                      Text('Solicitud de viaje',
                           style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.primary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: BrandColors.primaryPressed,
                               letterSpacing: 1.0)),
                     ],
                   ),
@@ -389,22 +388,22 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                   height: 92,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.primary, width: 7),
+                    border: Border.all(color: BrandColors.border),
                   ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text('$_secondsRemaining',
                           style: const TextStyle(
-                              fontSize: 30,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.primary,
+                              fontSize: 32,
+                              fontWeight: FontWeight.w700,
+                              color: BrandColors.primaryPressed,
                               height: 1)),
                       const SizedBox(height: 4),
-                      const Text('SEGUNDOS',
+                      const Text('Segundos',
                           style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.outline,
                               letterSpacing: 1.0)),
                     ],
@@ -413,7 +412,8 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
 
                 const SizedBox(height: 18),
 
-                // Nombre Pasajero Real
+                const BrandAvatar(),
+                const SizedBox(height: BrandSpace.sm),
                 Text(
                     trip.passengerName.isEmpty
                         ? 'Pasajero de QuiacaGo'
@@ -430,12 +430,12 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                       ? TariffService.formatearMonto(trip.fareAmount)
                       : 'Tarifa no informada',
                   style: const TextStyle(
-                      fontSize: 34,
-                      fontWeight: FontWeight.w900,
-                      color: AppColors.primary),
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      color: BrandColors.primaryPressed),
                 ),
                 const SizedBox(height: 2),
-                const Text('Tarifa Oficial Municipal',
+                const Text('Tarifa oficial municipal',
                     style: TextStyle(
                         fontSize: 12,
                         color: AppColors.textSecondary,
@@ -455,17 +455,17 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                     children: [
                       Row(
                         children: [
-                          const Icon(Icons.my_location,
-                              color: Color(0xFF10B981), size: 20),
+                          const Icon(LucideIcons.locateFixed,
+                              color: BrandColors.success, size: 20),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('RECOGIDA',
+                                const Text('Recogida',
                                     style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
                                         color: AppColors.outline)),
                                 Text(
                                     _resolvePins
@@ -491,17 +491,17 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          const Icon(Icons.location_on,
-                              color: Color(0xFFEF4444), size: 20),
+                          const Icon(LucideIcons.mapPin,
+                              color: BrandColors.danger, size: 20),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('DESTINO',
+                                const Text('Destino',
                                     style: TextStyle(
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
                                         color: AppColors.outline)),
                                 Text(
                                     _resolvePins
@@ -547,7 +547,9 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                 Row(
                   children: [
                     Expanded(
-                      child: OutlinedButton(
+                      child: BrandButton(
+                        variant: BrandButtonVariant.ghost,
+                        size: BrandButtonSize.lg,
                         onPressed: _accepting
                             ? null
                             : () async {
@@ -557,22 +559,16 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                                   Navigator.pop(context, false);
                                 }
                               },
-                        style: OutlinedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 50),
-                          side: const BorderSide(
-                              color: AppColors.statusCancelled, width: 1.5),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(40)),
-                        ),
-                        child: const Text('RECHAZAR',
+                        child: const Text('Rechazar',
                             style: TextStyle(
-                                color: AppColors.statusCancelled,
+                                color: BrandColors.inkSoft,
                                 fontWeight: FontWeight.bold)),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: ElevatedButton(
+                      child: BrandButton(
+                        size: BrandButtonSize.lg,
                         onPressed: _accepting
                             ? null
                             : () async {
@@ -609,24 +605,18 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                                   });
                                 }
                               },
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(double.infinity, 50),
-                          backgroundColor: const Color(0xFF10B981),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(40)),
-                        ),
                         child: _accepting
                             ? const SizedBox(
                                 width: 22,
                                 height: 22,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.5,
-                                  color: Colors.white,
+                                  color: BrandColors.ink,
                                 ),
                               )
-                            : const Text('ACEPTAR',
+                            : const Text('Aceptar',
                                 style: TextStyle(
-                                    color: Colors.white,
+                                    color: BrandColors.ink,
                                     fontWeight: FontWeight.bold)),
                       ),
                     ),

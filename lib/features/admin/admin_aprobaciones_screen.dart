@@ -1,3 +1,4 @@
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/theme/app_colors.dart';
@@ -188,13 +189,13 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('CANCELAR')),
+              child: const Text('Cancelar')),
           FilledButton(
             onPressed: () {
               if (controller.text.trim().isEmpty) return;
               Navigator.pop(context, controller.text.trim());
             },
-            child: Text(approved ? 'APROBAR' : 'ENVIAR OBSERVACIÓN'),
+            child: Text(approved ? 'Aprobar' : 'ENVIAR OBSERVACIÓN'),
           ),
         ],
       ),
@@ -241,7 +242,7 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                   child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const Icon(Icons.admin_panel_settings,
+                        const Icon(LucideIcons.shieldCheck,
                             size: 64, color: AppColors.primary),
                         const SizedBox(height: 20),
                         TextField(
@@ -257,10 +258,11 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                         const SizedBox(height: 16),
                         if (_error != null)
                           Text(_error!,
-                              style: const TextStyle(color: Colors.red)),
+                              style:
+                                  const TextStyle(color: BrandColors.danger)),
                         ElevatedButton(
                             onPressed: _loading ? null : _login,
-                            child: Text(_loading ? 'INGRESANDO…' : 'INGRESAR')),
+                            child: Text(_loading ? 'INGRESANDO…' : 'Ingresar')),
                       ])))));
     }
     final visibleDrivers = _visibleDrivers;
@@ -269,7 +271,7 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
         IconButton(
             tooltip: 'Actualizar',
             onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh)),
+            icon: const Icon(LucideIcons.refreshCw)),
         IconButton(
           tooltip: 'Cerrar sesión',
           onPressed: () async {
@@ -280,7 +282,7 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                 _drivers = [];
               });
           },
-          icon: const Icon(Icons.logout),
+          icon: const Icon(LucideIcons.logOut),
         ),
       ]),
       body: Column(children: [
@@ -289,7 +291,7 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
           child: TextField(
             onChanged: (value) => setState(() => _query = value),
             decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search),
+              prefixIcon: Icon(LucideIcons.search),
               labelText: 'Buscar por nombre, teléfono, patente o móvil',
             ),
           ),
@@ -334,7 +336,7 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                   backgroundColor: approved
                                       ? AppColors.statusAvailable
                                       : AppColors.statusPending,
-                                  foregroundColor: Colors.white,
+                                  foregroundColor: BrandColors.card,
                                   child: Text((d['full_name'] ?? 'C')
                                       .toString()[0]
                                       .toUpperCase()),
@@ -375,7 +377,7 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                         return ListTile(
                                           dense: true,
                                           leading: const Icon(
-                                              Icons.error_outline,
+                                              LucideIcons.alertCircle,
                                               color: AppColors.statusRejected),
                                           title: Text(definition.label),
                                           subtitle: const Text('Falta cargar'),
@@ -395,7 +397,8 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                           tooltip: 'Abrir documento',
                                           onPressed: () =>
                                               _openDocument(document),
-                                          icon: const Icon(Icons.open_in_new),
+                                          icon: const Icon(
+                                              LucideIcons.externalLink),
                                         ),
                                       );
                                     }),
@@ -419,14 +422,14 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                             OutlinedButton.icon(
                                                 onPressed: () =>
                                                     _setApproval(d, false),
-                                                icon: const Icon(
-                                                    Icons.block_outlined),
-                                                label: const Text('OBSERVAR'))
+                                                icon:
+                                                    const Icon(LucideIcons.ban),
+                                                label: const Text('Observar'))
                                           else ...[
                                             OutlinedButton(
                                                 onPressed: () =>
                                                     _setApproval(d, false),
-                                                child: const Text('OBSERVAR')),
+                                                child: const Text('Observar')),
                                             const SizedBox(width: 8),
                                             ElevatedButton.icon(
                                                 onPressed: summary.canBeApproved
@@ -434,8 +437,8 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                                         _setApproval(d, true)
                                                     : null,
                                                 icon: const Icon(
-                                                    Icons.verified_outlined),
-                                                label: const Text('APROBAR')),
+                                                    LucideIcons.badgeCheck),
+                                                label: const Text('Aprobar')),
                                           ],
                                         ]),
                                   ),
@@ -491,23 +494,23 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
       };
 
   IconData _statusIcon(String status) => switch (status) {
-        'approved' => Icons.check_circle_outline,
-        'rejected' || 'expired' => Icons.error_outline,
-        _ => Icons.hourglass_top_outlined,
+        'approved' => LucideIcons.checkCircle2,
+        'rejected' || 'expired' => LucideIcons.alertCircle,
+        _ => LucideIcons.hourglass,
       };
 
   Widget _adminErrorState() => Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.cloud_off_outlined, size: 48),
+            const Icon(LucideIcons.cloudOff, size: 48),
             const SizedBox(height: 12),
             Text(_error!, textAlign: TextAlign.center),
             const SizedBox(height: 14),
             FilledButton.icon(
                 onPressed: _load,
-                icon: const Icon(Icons.refresh),
-                label: const Text('REINTENTAR')),
+                icon: const Icon(LucideIcons.refreshCw),
+                label: const Text('Reintentar')),
           ]),
         ),
       );

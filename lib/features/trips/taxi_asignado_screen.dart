@@ -1,3 +1,5 @@
+import 'package:lucide_icons/lucide_icons.dart';
+import '../../core/theme/tokens.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -248,7 +250,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       Polyline(
                         points: _rutaPuntos,
                         strokeWidth: 6.5,
-                        color: const Color(0xFF0052FF),
+                        color: BrandColors.secondary,
                         strokeCap: StrokeCap.round,
                         strokeJoin: StrokeJoin.round,
                       ),
@@ -264,19 +266,15 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       alignment: Alignment.center,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF00327D),
+                          color: BrandColors.secondary,
                           shape: BoxShape.circle,
                           boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
+                            BrandShadow.card,
                           ],
                         ),
                         child: const Center(
-                            child: Icon(Icons.directions_car_filled,
-                                color: Colors.white, size: 24)),
+                            child: Icon(LucideIcons.car,
+                                color: BrandColors.card, size: 24)),
                       ),
                     ),
                     Marker(
@@ -286,19 +284,15 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       alignment: Alignment.center,
                       child: Container(
                         decoration: BoxDecoration(
-                          color: const Color(0xFF10B981),
+                          color: BrandColors.success,
                           shape: BoxShape.circle,
                           boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.3),
-                              blurRadius: 10,
-                              offset: const Offset(0, 4),
-                            ),
+                            BrandShadow.card,
                           ],
                         ),
                         child: const Center(
-                            child: Icon(Icons.person_pin_circle,
-                                color: Colors.white, size: 26)),
+                            child: Icon(LucideIcons.mapPin,
+                                color: BrandColors.card, size: 26)),
                       ),
                     ),
                   ],
@@ -314,14 +308,10 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
+                color: BrandColors.ink,
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    blurRadius: 15,
-                    offset: const Offset(0, 6),
-                  ),
+                  BrandShadow.card,
                 ],
               ),
               child: Row(
@@ -329,11 +319,11 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF2563EB),
+                      color: BrandColors.secondary,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Icon(Icons.my_location,
-                        color: Colors.white, size: 28),
+                    child: const Icon(LucideIcons.locateFixed,
+                        color: BrandColors.card, size: 28),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -345,7 +335,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                               ? 'Calculando ruta GPS...'
                               : 'Hacia la recogida',
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: BrandColors.card,
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
                           ),
@@ -356,8 +346,8 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Color(0xFF94A3B8),
-                            fontSize: 13,
+                            color: BrandColors.inkSoft,
+                            fontSize: 14,
                           ),
                         ),
                       ],
@@ -377,7 +367,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 10, vertical: 6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF1E293B),
+                            color: BrandColors.ink,
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Column(
@@ -385,14 +375,14 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                               Text(
                                 minStr,
                                 style: const TextStyle(
-                                    color: Colors.white,
+                                    color: BrandColors.card,
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 13),
+                                    fontSize: 14),
                               ),
                               Text(
                                 distStr,
                                 style: const TextStyle(
-                                    color: Color(0xFF94A3B8), fontSize: 10),
+                                    color: BrandColors.inkSoft, fontSize: 12),
                               ),
                             ],
                           ),
@@ -411,7 +401,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
               heroTag: 'support-taxi-assigned',
               tooltip: 'Ayuda y emergencia',
               onPressed: () => context.push('/soporte'),
-              child: const Icon(Icons.support_agent_outlined),
+              child: const Icon(LucideIcons.headphones),
             ),
           ),
 
@@ -423,14 +413,10 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
               child: Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: BrandColors.card,
                   borderRadius: BorderRadius.circular(28),
                   boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 24,
-                      offset: const Offset(0, -6),
-                    ),
+                    BrandShadow.card,
                   ],
                 ),
                 child: Column(
@@ -440,7 +426,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       children: [
                         CircleAvatar(
                           radius: 24,
-                          backgroundColor: const Color(0xFF00327D),
+                          backgroundColor: BrandColors.secondary,
                           child: Text(
                             (CurrentTripSession()
                                         .currentTrip
@@ -454,7 +440,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                                     .toUpperCase()
                                 : 'P',
                             style: const TextStyle(
-                                color: Colors.white,
+                                color: BrandColors.card,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 16),
                           ),
@@ -476,14 +462,14 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                                     : 'Pasajero QuiacaGo',
                                 style: const TextStyle(
                                     fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF0F172A)),
+                                    fontWeight: FontWeight.w700,
+                                    color: BrandColors.ink),
                               ),
                               const SizedBox(height: 2),
                               Row(
                                 children: [
-                                  const Icon(Icons.star,
-                                      color: Colors.amber, size: 16),
+                                  const Icon(LucideIcons.star,
+                                      color: BrandColors.warning, size: 16),
                                   const SizedBox(width: 4),
                                   Text(
                                     CurrentTripSession()
@@ -496,7 +482,8 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                                             .passengerPhone
                                         : 'Pasajero Registrado',
                                     style: const TextStyle(
-                                        fontSize: 13, color: Color(0xFF64748B)),
+                                        fontSize: 14,
+                                        color: BrandColors.inkSoft),
                                   ),
                                 ],
                               ),
@@ -504,19 +491,19 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                           ),
                         ),
                         IconButton.filledTonal(
-                          icon:
-                              const Icon(Icons.phone, color: Color(0xFF00327D)),
+                          icon: const Icon(LucideIcons.phone,
+                              color: BrandColors.secondary),
                           onPressed: _hacerLlamada,
                           style: IconButton.styleFrom(
-                              backgroundColor: const Color(0xFFEFF6FF)),
+                              backgroundColor: BrandColors.secondarySoft),
                         ),
                         const SizedBox(width: 8),
                         IconButton.filledTonal(
-                          icon: const Icon(Icons.chat_outlined,
-                              color: Color(0xFF10B981)),
+                          icon: const Icon(LucideIcons.messageCircle,
+                              color: BrandColors.success),
                           onPressed: _abrirWhatsApp,
                           style: IconButton.styleFrom(
-                              backgroundColor: const Color(0xFFECFDF5)),
+                              backgroundColor: BrandColors.successSoft),
                         ),
                       ],
                     ),
@@ -525,8 +512,8 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                     const SizedBox(height: 14),
                     Row(
                       children: [
-                        const Icon(Icons.location_on,
-                            color: Color(0xFF10B981), size: 22),
+                        const Icon(LucideIcons.mapPin,
+                            color: BrandColors.success, size: 22),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Column(
@@ -535,16 +522,16 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                               const Text(
                                 'PUNTO DE RECOGIDA (GPS ACTIVO)',
                                 style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w800,
-                                    color: Color(0xFF94A3B8)),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: BrandColors.inkSoft),
                               ),
                               Text(
                                 _pickupAddress,
                                 style: const TextStyle(
-                                    fontSize: 15,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF0F172A)),
+                                    color: BrandColors.ink),
                               ),
                             ],
                           ),
@@ -557,17 +544,17 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                       height: 54,
                       child: ElevatedButton.icon(
                         onPressed: _markingArrival ? null : _marcarLlegada,
-                        icon: const Icon(Icons.check_circle_outline,
-                            color: Colors.white, size: 22),
+                        icon: const Icon(LucideIcons.checkCircle2,
+                            color: BrandColors.card, size: 22),
                         label: const Text(
-                          'HE LLEGADO / NOTIFICAR',
+                          'He llegado / notificar',
                           style: TextStyle(
-                              fontSize: 15,
+                              fontSize: 16,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.5),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF10B981),
+                          backgroundColor: BrandColors.success,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
@@ -578,12 +565,12 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                     const SizedBox(height: 8),
                     TextButton.icon(
                       onPressed: _cancellingTrip ? null : _cancelarYReasignar,
-                      icon: const Icon(Icons.cancel_outlined),
+                      icon: const Icon(LucideIcons.xCircle),
                       label: Text(_cancellingTrip
-                          ? 'CANCELANDO...'
-                          : 'NO PUEDO REALIZAR ESTE VIAJE'),
+                          ? 'Cancelando...'
+                          : 'No puedo realizar este viaje'),
                       style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFFBA1A1A)),
+                          foregroundColor: BrandColors.danger),
                     ),
                   ],
                 ),

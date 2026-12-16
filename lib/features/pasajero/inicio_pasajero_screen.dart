@@ -125,7 +125,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       if (online) _sincronizarAlReconectar();
     });
     _driversRefreshTimer = Timer.periodic(
-        const Duration(seconds: 20), (_) => _cargarConductoresDisponibles());
+        const Duration(seconds: 60), (_) => _cargarConductoresDisponibles());
   }
 
   Future<void> _checkPaymentDispute() async {
@@ -810,10 +810,10 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         unawaited(fetchLatest());
     });
     unawaited(fetchLatest());
-    _driverTrackingTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+    _driverTrackingTimer = Timer.periodic(const Duration(seconds: 20), (_) {
       final last = lastRealtimeEvent;
       if (last == null ||
-          DateTime.now().difference(last) >= const Duration(seconds: 5)) {
+          DateTime.now().difference(last) >= const Duration(seconds: 20)) {
         unawaited(fetchLatest());
       }
     });

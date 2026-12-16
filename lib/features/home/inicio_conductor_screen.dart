@@ -63,7 +63,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _cargarMensajesAdministracion());
     _adminMessageTimer = Timer.periodic(
-        const Duration(seconds: 30), (_) => _cargarMensajesAdministracion());
+        const Duration(minutes: 2), (_) => _cargarMensajesAdministracion());
     _restaurarViajeActivo();
     if (_isConnected) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -210,6 +210,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
   }
 
   Timer? _pollingTripsTimer;
+  StreamSubscription<List<TripModel>>? _offerEvents;
 
   Future<bool> _conectarse() async {
     if (_isConnecting || _isConnected) return _isConnected;
@@ -275,11 +276,16 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
 
   void _iniciarPollingOfertas() {
     _pollingTripsTimer?.cancel();
-    // La RPC devuelve como máximo una oferta y únicamente al conductor
-    // elegido por el despachador.
-    _pollingTripsTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
-      await _buscarOferta();
-    });
+    _offerEvents?.cancel();
+    // Realtime despierta la consulta solamente cuando cambia una solicitud.
+    // El temporizador es un respaldo ante cortes del canal, no el mecanismo
+    // normal de despacho.
+    _offerEvents = TripService.escucharViajesPendientes().listen(
+      (_) => unawaited(_buscarOferta()),
+      onError: (_) {},
+    );
+    _pollingTripsTimer = Timer.periodic(
+        const Duration(seconds: 45), (_) => unawaited(_buscarOferta()));
   }
 
   Future<void> _buscarOferta() async {
@@ -320,6 +326,8 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
 
     _pollingTripsTimer?.cancel();
     _pollingTripsTimer = null;
+    _offerEvents?.cancel();
+    _offerEvents = null;
 
     DriverTrackingService().stop();
   }
@@ -354,6 +362,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
     WidgetsBinding.instance.removeObserver(this);
     _locationSubscription?.cancel();
     _pollingTripsTimer?.cancel();
+    _offerEvents?.cancel();
     _adminMessageTimer?.cancel();
     _mapController.dispose();
     super.dispose();

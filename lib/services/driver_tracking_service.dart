@@ -78,7 +78,9 @@ class DriverTrackingService {
 
   void _scheduleMovementPublish() {
     if (!_publishMovementInForeground || _movementTimer != null) return;
-    const minimumInterval = Duration(seconds: 3);
+    // Diez segundos mantienen un seguimiento suficientemente fluido en el
+    // radio urbano sin convertir cada cambio del GPS en una escritura.
+    const minimumInterval = Duration(seconds: 10);
     final remaining = minimumInterval - _lastMovementWrite.elapsed;
     _movementTimer =
         Timer(remaining.isNegative ? Duration.zero : remaining, () async {

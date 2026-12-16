@@ -103,7 +103,7 @@ class LocationService {
     return Geolocator.getPositionStream(
       locationSettings: const LocationSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 3,
+        distanceFilter: 15,
       ),
     ).map((position) => LatLng(position.latitude, position.longitude));
   }

@@ -33,8 +33,37 @@ class AddressSearchService {
   static const currentLocationLabel = 'Ubicación actual';
   static const pickupPinLabel = 'Punto de recogida indicado en el mapa';
   static const destinationPinLabel = 'Punto de destino indicado en el mapa';
+  static const _searchTtl = Duration(minutes: 10);
+  static const _locationTtl = Duration(minutes: 30);
+  static const _maxCacheEntries = 64;
+  static final _searchCache = <String, _TimedValue<List<PlaceSuggestion>>>{};
+  static final _placeCache =
+      <String, _TimedValue<({LatLng point, String? address})>>{};
+  static final _reverseCache = <String, _TimedValue<String?>>{};
+
+  static T? _cached<T>(Map<String, _TimedValue<T>> cache, String key) {
+    final value = cache[key];
+    if (value == null) return null;
+    if (DateTime.now().difference(value.createdAt) > value.ttl) {
+      cache.remove(key);
+      return null;
+    }
+    return value.value;
+  }
+
+  static void _store<T>(
+      Map<String, _TimedValue<T>> cache, String key, T value, Duration ttl) {
+    if (cache.length >= _maxCacheEntries) cache.remove(cache.keys.first);
+    cache[key] = _TimedValue(value, ttl);
+  }
 
   static Future<List<String?>> reverse(List<LatLng> points) async {
+    final keys = points
+        .map((point) =>
+            '${point.latitude.toStringAsFixed(4)},${point.longitude.toStringAsFixed(4)}')
+        .toList();
+    final cached = keys.map((key) => _cached(_reverseCache, key)).toList();
+    if (cached.every((value) => value != null)) return cached;
     try {
       final response = await SupabaseService().client.functions.invoke(
         'search-destination',
@@ -50,7 +79,12 @@ class AddressSearchService {
       ).timeout(const Duration(seconds: 8));
       final data = response.data as Map<String, dynamic>;
       final addresses = (data['addresses'] as List).cast<String?>();
-      if (addresses.length == points.length) return addresses;
+      if (addresses.length == points.length) {
+        for (var index = 0; index < addresses.length; index++) {
+          _store(_reverseCache, keys[index], addresses[index], _locationTtl);
+        }
+        return addresses;
+      }
     } catch (_) {
       // The confirmed coordinates are still usable if Google has no address.
     }
@@ -59,6 +93,8 @@ class AddressSearchService {
 
   static Future<({LatLng point, String? address})?> resolvePlace(
       String placeId) async {
+    final cached = _cached(_placeCache, placeId);
+    if (cached != null) return cached;
     try {
       final response = await SupabaseService().client.functions.invoke(
         'search-destination',
@@ -66,11 +102,13 @@ class AddressSearchService {
       ).timeout(const Duration(seconds: 8));
       final data = response.data as Map<String, dynamic>;
       final location = data['location'] as Map<String, dynamic>;
-      return (
+      final result = (
         point: LatLng((location['latitude'] as num).toDouble(),
             (location['longitude'] as num).toDouble()),
         address: data['formattedAddress'] as String?,
       );
+      _store(_placeCache, placeId, result, _locationTtl);
+      return result;
     } catch (_) {
       return null;
     }
@@ -81,6 +119,11 @@ class AddressSearchService {
     required LatLng near,
     bool autocomplete = false,
   }) async {
+    final normalized = query.trim().toLowerCase();
+    final key = '$autocomplete|$normalized|'
+        '${near.latitude.toStringAsFixed(2)},${near.longitude.toStringAsFixed(2)}';
+    final cached = _cached(_searchCache, key);
+    if (cached != null) return cached;
     final response = await SupabaseService().client.functions.invoke(
       'search-destination',
       body: {
@@ -90,9 +133,19 @@ class AddressSearchService {
       },
     ).timeout(const Duration(seconds: 12));
     final data = response.data as Map<String, dynamic>;
-    return (data['places'] as List)
+    final result = (data['places'] as List)
         .cast<Map<String, dynamic>>()
         .map(PlaceSuggestion.fromJson)
         .toList();
+    _store(_searchCache, key, result, _searchTtl);
+    return result;
   }
+}
+
+class _TimedValue<T> {
+  _TimedValue(this.value, this.ttl) : createdAt = DateTime.now();
+
+  final T value;
+  final Duration ttl;
+  final DateTime createdAt;
 }

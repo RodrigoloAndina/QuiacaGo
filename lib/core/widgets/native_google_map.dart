@@ -112,7 +112,9 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
     _requestedRoute = true;
     final revision = _routeRevision;
     try {
-      if (RoutingService.hasConfiguredEndpoint && points.length == 2) {
+      // Prefer the open routing service. Google Routes remains a fallback
+      // only when that service cannot provide a usable route.
+      if (points.length == 2) {
         final path = await RoutingService.getRoutePoints(points[0], points[1]);
         if (!mounted || revision != _routeRevision) return;
         if (path.length >= 2) {

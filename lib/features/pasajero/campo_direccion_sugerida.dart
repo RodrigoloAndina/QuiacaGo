@@ -8,7 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../services/address_search_service.dart';
 
 class CampoDireccionSugerida extends StatefulWidget {
-  static const suggestionDelay = Duration(milliseconds: 900);
+  static const suggestionDelay = Duration(milliseconds: 1200);
 
   const CampoDireccionSugerida({
     super.key,
@@ -70,7 +70,7 @@ class _CampoDireccionSugeridaState extends State<CampoDireccionSugerida> {
     widget.onChanged(value);
     _clear();
     final query = value.trim();
-    if (query.length < 4) return;
+    if (query.length < 5) return;
     final revision = _revision;
     _delay = Timer(CampoDireccionSugerida.suggestionDelay,
         () => _suggest(query, revision));

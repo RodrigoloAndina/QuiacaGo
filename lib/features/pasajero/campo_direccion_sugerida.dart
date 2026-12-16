@@ -8,6 +8,8 @@ import 'package:latlong2/latlong.dart';
 import '../../services/address_search_service.dart';
 
 class CampoDireccionSugerida extends StatefulWidget {
+  static const suggestionDelay = Duration(milliseconds: 900);
+
   const CampoDireccionSugerida({
     super.key,
     required this.controller,
@@ -68,10 +70,10 @@ class _CampoDireccionSugeridaState extends State<CampoDireccionSugerida> {
     widget.onChanged(value);
     _clear();
     final query = value.trim();
-    if (query.length < 3) return;
+    if (query.length < 4) return;
     final revision = _revision;
-    _delay = Timer(
-        const Duration(milliseconds: 700), () => _suggest(query, revision));
+    _delay = Timer(CampoDireccionSugerida.suggestionDelay,
+        () => _suggest(query, revision));
   }
 
   Future<void> _suggest(String query, int revision) async {

@@ -29,6 +29,9 @@ class NavigationRoute {
 }
 
 class RoutingService {
+  static const hasConfiguredEndpoint = bool.hasEnvironment('ROUTING_URL') &&
+      endpoint != '' &&
+      endpoint != 'https://router.project-osrm.org';
   static const endpoint = String.fromEnvironment('ROUTING_URL',
       defaultValue: 'https://router.project-osrm.org');
   static final _cache = <String, List<LatLng>>{};

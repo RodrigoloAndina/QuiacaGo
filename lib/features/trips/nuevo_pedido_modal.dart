@@ -49,8 +49,6 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
   List<LatLng> _routeToPickup = const [];
   List<LatLng> _tripRoute = const [];
   bool _loadingPreview = true;
-  List<String?>? _pinAddresses;
-  bool get _resolvePins => SupabaseService().usesGoogleMaps;
 
   LatLng get _pickup => LatLng(
         widget.trip!.pickupLat,
@@ -75,19 +73,11 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
     }
 
     _startTimer();
-    if (_resolvePins) {
-      _loadPinAddresses();
-    } else {
+    if (!SupabaseService().usesGoogleMaps) {
       _loadRoutePreview();
     }
     unawaited(AlertSoundService.play());
     HapticFeedback.vibrate();
-  }
-
-  Future<void> _loadPinAddresses() async {
-    final addresses =
-        await AddressSearchService.reverse([_pickup, _destination]);
-    if (mounted) setState(() => _pinAddresses = addresses);
   }
 
   Future<void> _loadRoutePreview() async {
@@ -149,6 +139,8 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
             height: 220,
             child: GooglePilotMap(
               points: [if (driver != null) driver, _pickup, _destination],
+              labels: [if (driver != null) 'C', 'R', 'D'],
+              showRoute: false,
             ),
           ),
         ),
@@ -470,15 +462,9 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.outline)),
                                 Text(
-                                    _resolvePins
-                                        ? (_pinAddresses?[0] ??
-                                            (_pinAddresses == null
-                                                ? 'Buscando dirección de recogida…'
-                                                : AddressSearchService
-                                                    .pickupPinLabel))
-                                        : trip.pickupAddress.trim().isEmpty
-                                            ? 'Ubicación indicada en el mapa'
-                                            : trip.pickupAddress.trim(),
+                                    trip.pickupAddress.trim().isEmpty
+                                        ? AddressSearchService.pickupPinLabel
+                                        : trip.pickupAddress.trim(),
                                     style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,
@@ -506,15 +492,10 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                                         fontWeight: FontWeight.w700,
                                         color: AppColors.outline)),
                                 Text(
-                                    _resolvePins
-                                        ? (_pinAddresses?[1] ??
-                                            (_pinAddresses == null
-                                                ? 'Buscando dirección de destino…'
-                                                : AddressSearchService
-                                                    .destinationPinLabel))
-                                        : trip.destinationAddress.trim().isEmpty
-                                            ? 'Destino indicado en el mapa'
-                                            : trip.destinationAddress.trim(),
+                                    trip.destinationAddress.trim().isEmpty
+                                        ? AddressSearchService
+                                            .destinationPinLabel
+                                        : trip.destinationAddress.trim(),
                                     style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.bold,

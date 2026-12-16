@@ -57,7 +57,8 @@ class AddressSearchService {
     return List<String?>.filled(points.length, null);
   }
 
-  static Future<LatLng?> positionForPlace(String placeId) async {
+  static Future<({LatLng point, String? address})?> resolvePlace(
+      String placeId) async {
     try {
       final response = await SupabaseService().client.functions.invoke(
         'search-destination',
@@ -65,9 +66,10 @@ class AddressSearchService {
       ).timeout(const Duration(seconds: 8));
       final data = response.data as Map<String, dynamic>;
       final location = data['location'] as Map<String, dynamic>;
-      return LatLng(
-        (location['latitude'] as num).toDouble(),
-        (location['longitude'] as num).toDouble(),
+      return (
+        point: LatLng((location['latitude'] as num).toDouble(),
+            (location['longitude'] as num).toDouble()),
+        address: data['formattedAddress'] as String?,
       );
     } catch (_) {
       return null;

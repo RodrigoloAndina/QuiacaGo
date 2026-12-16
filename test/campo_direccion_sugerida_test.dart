@@ -31,7 +31,7 @@ void main() {
       ),
     ));
     await tester.enterText(find.byType(TextField), 'Coronel Mariano');
-    await tester.pump(const Duration(milliseconds: 710));
+    await tester.pump(CampoDireccionSugerida.suggestionDelay);
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Completar para seguir escribiendo'));
     await tester.pump();
@@ -45,7 +45,7 @@ void main() {
         isTrue);
     expect(selected, isNull);
     await tester.enterText(find.byType(TextField), '$street 1268');
-    await tester.pump(const Duration(milliseconds: 710));
+    await tester.pump(CampoDireccionSugerida.suggestionDelay);
     await tester.pumpAndSettle();
     expect(controller.text, '$street 1268');
     await tester.tap(find.widgetWithText(ListTile, street));

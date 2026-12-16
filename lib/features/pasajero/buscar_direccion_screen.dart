@@ -65,8 +65,8 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
       _searchedAddress = null;
     });
     try {
-      final places =
-          await AddressSearchService.search(query, near: widget.near);
+      final places = await AddressSearchService.search(query,
+          near: widget.near, autocomplete: true);
       if (!mounted || _address.text.trim() != query) return;
       setState(() {
         _searchedAddress = query;
@@ -85,14 +85,15 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
   Future<void> _confirmPlace(PlaceSuggestion place) async {
     if (_searchedAddress == null) return;
     setState(() => _loading = true);
-    final point = await AddressSearchService.positionForPlace(place.id);
+    final resolved = await AddressSearchService.resolvePlace(place.id);
     if (!mounted) return;
-    if (point != null) {
+    if (resolved != null) {
       Navigator.pop(
           context,
           DireccionElegida(
-            place.address.trim().isEmpty ? place.name : place.address,
-            point: point,
+            resolved.address ??
+                (place.address.trim().isEmpty ? place.name : place.address),
+            point: resolved.point,
           ));
       return;
     }

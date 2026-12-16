@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as maps;
 import 'package:latlong2/latlong.dart';
 
+import '../../services/routing_service.dart';
 import '../../services/supabase_service.dart';
 
 class NativeGoogleMap extends StatefulWidget {
@@ -14,6 +15,7 @@ class NativeGoogleMap extends StatefulWidget {
     super.key,
     required this.points,
     required this.routePoints,
+    this.routeGeometry,
     required this.labels,
     required this.showRoute,
     required this.selectAtCenter,
@@ -25,6 +27,7 @@ class NativeGoogleMap extends StatefulWidget {
 
   final List<LatLng> points;
   final List<LatLng>? routePoints;
+  final List<LatLng>? routeGeometry;
   final List<String> labels;
   final bool showRoute;
   final bool selectAtCenter;
@@ -70,8 +73,9 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
             (!oldWidget.labels.contains('C') && widget.labels.contains('C')))) {
       _fitPoints();
     }
-    if (widget.showRoute != oldWidget.showRoute ||
-        !listEquals(widget.routePoints, oldWidget.routePoints)) {
+    if ((widget.routeGeometry == null) != (oldWidget.routeGeometry == null) ||
+        !listEquals(widget.routePoints ?? widget.points,
+            oldWidget.routePoints ?? oldWidget.points)) {
       _routeRevision++;
       _requestedRoute = false;
       _routeUnavailable = false;
@@ -101,10 +105,30 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
 
   Future<void> _loadRoute() async {
     final points = widget.routePoints ?? widget.points;
-    if (_requestedRoute || !widget.showRoute || points.length < 2) return;
+    if (_requestedRoute ||
+        !widget.showRoute ||
+        widget.routeGeometry != null ||
+        points.length < 2) return;
     _requestedRoute = true;
     final revision = _routeRevision;
     try {
+      if (RoutingService.hasConfiguredEndpoint && points.length == 2) {
+        final path = await RoutingService.getRoutePoints(points[0], points[1]);
+        if (!mounted || revision != _routeRevision) return;
+        if (path.length >= 2) {
+          setState(() {
+            _lines = {
+              maps.Polyline(
+                polylineId: const maps.PolylineId('osrm'),
+                points: path.map(_googlePoint).toList(),
+                color: BrandColors.primary,
+                width: 5,
+              ),
+            };
+          });
+          return;
+        }
+      }
       final response = await _invoke('pilot-trip-route', {
         'points': points
             .map((p) => {'latitude': p.latitude, 'longitude': p.longitude})
@@ -246,7 +270,20 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
                   position: _googlePoint(widget.points[i]),
                   icon: _markerIcon(i)),
         },
-        polylines: _lines,
+        polylines: !widget.showRoute
+            ? const {}
+            : widget.routeGeometry == null
+                ? _lines
+                : {
+                    if (widget.routeGeometry!.length >= 2)
+                      maps.Polyline(
+                        polylineId: const maps.PolylineId('navigation'),
+                        points:
+                            widget.routeGeometry!.map(_googlePoint).toList(),
+                        color: BrandColors.primary,
+                        width: 5,
+                      ),
+                  },
       ),
       if (widget.selectAtCenter)
         const IgnorePointer(
@@ -256,7 +293,7 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
             child: Icon(LucideIcons.mapPin, size: 42, color: BrandColors.ink),
           ),
         )),
-      if (_routeUnavailable)
+      if (widget.showRoute && _routeUnavailable)
         Positioned(
             top: 8,
             left: 8,

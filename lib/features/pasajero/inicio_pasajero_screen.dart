@@ -430,6 +430,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
       if (recogida) _useLivePickupLocation = false;
       _isPanelMinimized = true;
       _manualMapReady = false;
+      if (_googleMaps) _mapCameraRevision++;
     });
     if (!_googleMaps) {
       _mapController.move(recogida ? _pasajeroPos : _destinoPos, 16.2);
@@ -448,10 +449,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     final DireccionElegida? selection;
     try {
       if (suggestion != null) {
-        final point =
-            await AddressSearchService.positionForPlace(suggestion.id);
+        final resolved = await AddressSearchService.resolvePlace(suggestion.id);
         if (!mounted) return;
-        selection = point == null
+        selection = resolved == null
             ? await Navigator.of(context).push<DireccionElegida>(
                 MaterialPageRoute(
                   builder: (_) => ConfirmarPinScreen(
@@ -462,10 +462,11 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                 ),
               )
             : DireccionElegida(
-                suggestion.address.trim().isEmpty
-                    ? suggestion.name
-                    : suggestion.address,
-                point: point,
+                resolved.address ??
+                    (suggestion.address.trim().isEmpty
+                        ? suggestion.name
+                        : suggestion.address),
+                point: resolved.point,
               );
       } else {
         selection = await Navigator.of(context).push<DireccionElegida>(
@@ -504,7 +505,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     if (point == null) {
       _seleccionarEnMapa(recogida: recogida);
     } else {
-      if (_googleMaps) {
+      if (_googleMaps && address.trim().isEmpty) {
         unawaited(_mostrarDireccionDelPin(point, recogida: recogida));
       }
       if (recogida && !_destinationConfirmed) {
@@ -1096,9 +1097,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                       MapBottomPanel.sideInsetOf(context) == 0
                   ? (MediaQuery.sizeOf(context).height * .30).clamp(0.0, 182.0)
                   : 0,
-              key: ValueKey(_isPanelMinimized
-                  ? (_selectingPickup ? 'pickup-pin' : 'destination-pin')
-                  : 'trip-map'),
+              key: const ValueKey('trip-map'),
               child: GooglePilotMap(
                 points: _isPanelMinimized
                     ? [_selectingPickup ? _pasajeroPos : _destinoPos]
@@ -1112,10 +1111,11 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
                           _destinoPos,
                       ],
                 showRoute: _showGoogleRoute,
-                routePoints: _showGoogleRoute
+                routePoints: _routePreviewPickup != null &&
+                        _routePreviewDestination != null
                     ? [
-                        _routePreviewPickup ?? _pasajeroPos,
-                        _routePreviewDestination ?? _destinoPos,
+                        _routePreviewPickup!,
+                        _routePreviewDestination!,
                       ]
                     : null,
                 labels: _isPanelMinimized

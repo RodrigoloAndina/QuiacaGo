@@ -36,8 +36,8 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
   bool _markingArrival = false;
   bool _cancellingTrip = false;
   bool _refreshingNavigation = false;
-  LatLng? _routeOrigin;
   LatLng? _routeDestination;
+  List<LatLng>? _googleRouteFallback;
   DateTime? _lastRouteRefreshAt;
   List<NavigationStep> _navigationSteps = [];
   double _secondsPerMeter = 0;
@@ -102,11 +102,11 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
     if (trip.pickupLat == 0 || trip.pickupLng == 0) return;
     final next = LatLng(trip.pickupLat, trip.pickupLng);
     if (next == _pasajeroPos) return;
-    if (mounted) setState(() => _pasajeroPos = next);
-    if (trip.pickupAddress == AddressSearchService.currentLocationLabel ||
-        trip.pickupAddress == AddressSearchService.pickupPinLabel) {
-      unawaited(_resolvePickup(next));
-    }
+    if (mounted)
+      setState(() {
+        _pasajeroPos = next;
+        _pinAddress = null;
+      });
     if (_conductorPos.latitude != 0) {
       final destinationShift = _routeDestination == null
           ? double.infinity
@@ -151,14 +151,15 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
         ? const Duration(days: 1)
         : now.difference(_lastRouteRefreshAt!);
     if (!force) {
-      if (!_isOffRoute(current) || elapsed < const Duration(seconds: 90)) {
+      if (elapsed < const Duration(seconds: 90) ||
+          (_rutaPuntos.length >= 2 && !_isOffRoute(current))) {
         return;
       }
     }
     _refreshingNavigation = true;
     _lastRouteRefreshAt = now;
-    final route =
-        await RoutingService.getNavigationRoute(current, _pasajeroPos);
+    final destination = _pasajeroPos;
+    final route = await RoutingService.getNavigationRoute(current, destination);
     if (!mounted) return;
     _refreshingNavigation = false;
     if (route == null) return;
@@ -168,8 +169,8 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
         usefulSteps.length > 1 ? usefulSteps.skip(1).toList() : usefulSteps;
     final nextStep = pendingSteps.isEmpty ? null : pendingSteps.first;
     setState(() {
-      _routeOrigin = current;
-      _routeDestination = _pasajeroPos;
+      _routeDestination = destination;
+      _googleRouteFallback = null;
       _rutaPuntos = route.points;
       _navigationSteps = pendingSteps;
       _secondsPerMeter = route.distanceMeters <= 0
@@ -263,7 +264,12 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
         _conductorPos = posGps;
         _pasajeroPos = pasajeroPosReal;
         _rutaPuntos = puntosCalculados;
-        _routeOrigin = posGps;
+        _googleRouteFallback = puntosCalculados.length < 2 &&
+                trip != null &&
+                trip.pickupLat != 0 &&
+                trip.pickupLng != 0
+            ? [posGps, pasajeroPosReal]
+            : null;
         _routeDestination = pasajeroPosReal;
         _lastRouteRefreshAt = DateTime.now();
         _navigationSteps = navigation?.steps.length == 1
@@ -284,9 +290,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
       });
       if (!googleMaps) _enfocarRuta(posGps, pasajeroPosReal);
       if (googleMaps &&
-          (trip?.pickupAddress == AddressSearchService.pickupPinLabel ||
-              trip?.pickupAddress ==
-                  AddressSearchService.currentLocationLabel)) {
+          trip?.pickupAddress == AddressSearchService.pickupPinLabel) {
         unawaited(_resolvePickup(pasajeroPosReal));
       }
     }
@@ -294,7 +298,9 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
 
   Future<void> _resolvePickup(LatLng point) async {
     final address = (await AddressSearchService.reverse([point])).single;
-    if (mounted && address != null) setState(() => _pinAddress = address);
+    if (mounted && address != null && _pasajeroPos == point) {
+      setState(() => _pinAddress = address);
+    }
   }
 
   void _enfocarRuta(LatLng inicio, LatLng fin) {
@@ -425,12 +431,9 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                     if (_pasajeroPos.latitude != 0) _pasajeroPos,
                   ],
                   labels: const ['C', 'R'],
-                  routePoints: _pasajeroPos.latitude == 0
-                      ? null
-                      : [
-                          _routeOrigin ?? _conductorPos,
-                          _routeDestination ?? _pasajeroPos,
-                        ],
+                  routePoints: _googleRouteFallback,
+                  routeGeometry:
+                      _googleRouteFallback == null ? _rutaPuntos : null,
                   followFirstPoint: true,
                 ))
           else

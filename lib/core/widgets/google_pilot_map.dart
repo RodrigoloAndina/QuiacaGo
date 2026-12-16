@@ -17,6 +17,7 @@ class GooglePilotMap extends StatefulWidget {
     this.placeId,
     this.points = const [],
     this.routePoints,
+    this.routeGeometry,
     this.onPointChanged,
     this.selectAtCenter = false,
     this.showRoute = true,
@@ -28,6 +29,9 @@ class GooglePilotMap extends StatefulWidget {
   final String? placeId;
   final List<LatLng> points;
   final List<LatLng>? routePoints;
+
+  /// When supplied, draw this route without asking Google Routes to recalculate it.
+  final List<LatLng>? routeGeometry;
   final ValueChanged<LatLng>? onPointChanged;
   final bool selectAtCenter;
   final bool showRoute;
@@ -59,7 +63,8 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
       .toList();
 
   Future<List<dynamic>> _getPaths(List<Map<String, double>> points) async {
-    if (!widget.showRoute || points.length < 2) return [];
+    if (!widget.showRoute || widget.routeGeometry != null || points.length < 2)
+      return [];
     try {
       final response = await SupabaseService().client.functions.invoke(
         'pilot-trip-route',
@@ -85,9 +90,11 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
     super.didUpdateWidget(oldWidget);
     if (_native) return;
     final recenter = oldWidget.cameraRevision != widget.cameraRevision;
+    final selectionChanged = oldWidget.selectAtCenter != widget.selectAtCenter;
     final labelsChanged = !listEquals(oldWidget.labels, widget.labels);
     final routeChanged = oldWidget.showRoute != widget.showRoute ||
-        !listEquals(oldWidget.routePoints, widget.routePoints);
+        !listEquals(oldWidget.routePoints, widget.routePoints) ||
+        !listEquals(oldWidget.routeGeometry, widget.routeGeometry);
     if (routeChanged) {
       _routeRevision++;
       _routeLoaded = false;
@@ -95,6 +102,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
     if (_ready &&
         widget.placeId == null &&
         (recenter ||
+            selectionChanged ||
             routeChanged ||
             (!widget.selectAtCenter &&
                 (labelsChanged ||
@@ -111,9 +119,22 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
       'points': points,
       'labels': widget.labels,
       'recenter': recenter,
+      'selectAtCenter': widget.selectAtCenter,
     });
     try {
       await _controller!.runJavaScript('window.updatePilotPoints($payload)');
+      final geometry = widget.routeGeometry;
+      if (geometry != null) {
+        if (clearRoute || !_routeLoaded) {
+          _routeLoaded = true;
+          final paths = widget.showRoute && geometry.length >= 2
+              ? [_encodePoints(geometry)]
+              : [];
+          await _controller!.runJavaScript(
+              'window.updatePilotPaths(${jsonEncode(paths)}, true)');
+        }
+        return;
+      }
       if (clearRoute) {
         await _controller!.runJavaScript('window.updatePilotPaths([])');
       }
@@ -139,7 +160,9 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
       final labels = List<String>.of(widget.labels);
       final routePoints = _encodePoints(widget.routePoints);
       final revision = _routeRevision;
-      final requestedRoute = widget.showRoute && routePoints.length >= 2;
+      final requestedRoute = widget.routeGeometry == null &&
+          widget.showRoute &&
+          routePoints.length >= 2;
       final configFuture = client.functions
           .invoke('pilot-trip-route', body: {'operation': 'browser_config'});
       final routeFuture = _getPaths(routePoints);
@@ -164,7 +187,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
         'points': points,
         'paths': paths,
         'selectAtCenter': widget.selectAtCenter,
-        'showRoute': widget.showRoute,
+        'showRoute': widget.showRoute && widget.routeGeometry == null,
         'labels': labels,
         'followFirstPoint': widget.followFirstPoint,
       };
@@ -189,7 +212,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
           baseUrl: '$origin/quiacago-pilot');
       if (mounted && !_failed) {
         setState(() => _controller = controller);
-        if (_ready && !widget.selectAtCenter) _updatePoints();
+        if (_ready) _updatePoints();
       }
     } catch (_) {
       _showFailure();
@@ -204,7 +227,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
     } else if (data['type'] == 'ready') {
       _timeout?.cancel();
       setState(() => _ready = true);
-      if (!widget.selectAtCenter) _updatePoints();
+      _updatePoints();
     } else if (data['type'] == 'point') {
       final lat = data['lat'];
       final lng = data['lng'];
@@ -248,6 +271,7 @@ class _GooglePilotMapState extends State<GooglePilotMap> {
       return NativeGoogleMap(
         points: widget.points,
         routePoints: widget.routePoints,
+        routeGeometry: widget.routeGeometry,
         labels: widget.labels,
         selectAtCenter: widget.selectAtCenter,
         showRoute: widget.showRoute,
@@ -332,10 +356,23 @@ window.startPilot = async function () {
       map = new Map(document.getElementById('map'), {...options, center:points[0], zoom:15});
       let markers = [];
       let showedDriver = false;
-      window.updatePilotPoints = ({points: updated, labels, recenter}) => {
+      let selectingPoint = false;
+      const publishCenter = () => send('point', map.getCenter().toJSON());
+      map.addListener('click', event => { if (selectingPoint) map.panTo(event.latLng); });
+      map.addListener('idle', () => { if (selectingPoint) publishCenter(); });
+      window.updatePilotPoints = ({points: updated, labels, recenter, selectAtCenter}) => {
         const coordinates = updated.map(p => ({lat:p.latitude, lng:p.longitude}));
-        if (config.selectAtCenter) {
-          if (recenter) map.panTo(coordinates[0]);
+        const modeChanged = selectingPoint !== selectAtCenter;
+        selectingPoint = selectAtCenter;
+        document.getElementById('pin').hidden = !selectingPoint;
+        if (selectingPoint) {
+          markers.splice(0).forEach(marker => marker.setMap(null));
+          showedDriver = false;
+          if (modeChanged || recenter) {
+            map.setCenter(coordinates[0]);
+            if (modeChanged) map.setZoom(16);
+            publishCenter();
+          }
           return;
         }
         const addedStop = markers.length === 1 && coordinates.length > 1;
@@ -373,7 +410,7 @@ window.startPilot = async function () {
           map.panTo(coordinates[0]);
           if (config.followFirstPoint && map.getZoom() < 16) map.setZoom(16);
         }
-        else if (addedStop || (addedDriver && coordinates.length >= 2)) {
+        else if (coordinates.length >= 2 && (modeChanged || addedStop || addedDriver)) {
           const bounds = new google.maps.LatLngBounds();
           coordinates.forEach(point => bounds.extend(point));
           map.fitBounds(bounds, 28);
@@ -382,14 +419,18 @@ window.startPilot = async function () {
       let lines = [];
       let routeAnimationTimer;
       let routeAnimationOffset = 0;
-      window.updatePilotPaths = async paths => {
+      let pathRevision = 0;
+      window.updatePilotPaths = async (paths, coordinates = false) => {
+        const revision = ++pathRevision;
         if (routeAnimationTimer) clearInterval(routeAnimationTimer);
         lines.forEach(line => line.setMap(null));
         lines = [];
         if (!paths.length) return;
-        const {encoding} = await google.maps.importLibrary('geometry');
+        const encoding = coordinates ? null : (await google.maps.importLibrary('geometry')).encoding;
+        if (revision !== pathRevision) return;
         lines = paths.map(encoded => {
-          const path = encoding.decodePath(encoded);
+          const path = coordinates ? encoded.map(({latitude,longitude}) => ({lat:latitude,lng:longitude}))
+            : encoding.decodePath(encoded);
           return new google.maps.Polyline({
             map, path, strokeColor:brand.route, strokeWeight:5,
             strokeOpacity:.58,
@@ -414,12 +455,9 @@ window.startPilot = async function () {
         }, 70);
         document.getElementById('notice').hidden = true;
       };
-      if (config.selectAtCenter) {
-        document.getElementById('pin').hidden = false;
-        map.addListener('click', event => map.panTo(event.latLng));
-        map.addListener('idle', () => send('point', map.getCenter().toJSON()));
-      } else {
-        window.updatePilotPoints({points:config.points, labels:config.labels, recenter:false});
+      window.updatePilotPoints({points:config.points, labels:config.labels,
+        recenter:false, selectAtCenter:config.selectAtCenter});
+      if (!config.selectAtCenter) {
         if (config.showRoute && points.length >= 2 && !config.paths.length) {
           document.getElementById('notice').hidden = false;
         }

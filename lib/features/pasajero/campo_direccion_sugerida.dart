@@ -86,13 +86,12 @@ class _CampoDireccionSugeridaState extends State<CampoDireccionSugerida> {
     setState(() => _loading = true);
     try {
       final matches = await (widget.loadSuggestions?.call(query, widget.near) ??
-          AddressSearchService.search(query,
-              near: widget.near, autocomplete: true));
+          AddressSearchService.localSuggestions(query));
       if (!current()) return;
       setState(() {
         _results = matches;
         _message = matches.isEmpty
-            ? 'Sin coincidencias. Podés elegir el punto en el mapa.'
+            ? 'Sin coincidencias locales. Tocá la flecha para buscar o elegí el punto en el mapa.'
             : null;
       });
     } catch (_) {
@@ -176,7 +175,7 @@ class _CampoDireccionSugeridaState extends State<CampoDireccionSugerida> {
                   alignment: AlignmentDirectional.centerEnd,
                   child: Padding(
                     padding: EdgeInsetsDirectional.fromSTEB(10, 6, 12, 8),
-                    child: Text('Google Maps',
+                    child: Text('Guardados y viajes recientes',
                         style: TextStyle(
                             fontSize: 12, color: BrandColors.inkSoft)),
                   ),

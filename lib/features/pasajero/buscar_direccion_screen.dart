@@ -84,6 +84,11 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
 
   Future<void> _confirmPlace(PlaceSuggestion place) async {
     if (_searchedAddress == null) return;
+    if (place.point != null) {
+      Navigator.pop(
+          context, DireccionElegida(place.address, point: place.point));
+      return;
+    }
     setState(() => _loading = true);
     final resolved = await AddressSearchService.resolvePlace(place.id);
     if (!mounted) return;

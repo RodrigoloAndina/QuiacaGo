@@ -8,6 +8,7 @@ class PlaceSuggestion {
     required this.name,
     required this.address,
     this.selectedStreetAddress,
+    this.point,
   });
 
   factory PlaceSuggestion.fromJson(Map<String, dynamic> json) {
@@ -24,6 +25,7 @@ class PlaceSuggestion {
   final String name;
   final String address;
   final String? selectedStreetAddress;
+  final LatLng? point;
 
   String get completion =>
       selectedStreetAddress?.split(',').first.trim() ?? name;
@@ -35,11 +37,94 @@ class AddressSearchService {
   static const destinationPinLabel = 'Punto de destino indicado en el mapa';
   static const _searchTtl = Duration(minutes: 10);
   static const _locationTtl = Duration(minutes: 30);
+  static const _localCatalogTtl = Duration(minutes: 5);
   static const _maxCacheEntries = 64;
   static final _searchCache = <String, _TimedValue<List<PlaceSuggestion>>>{};
   static final _placeCache =
       <String, _TimedValue<({LatLng point, String? address})>>{};
   static final _reverseCache = <String, _TimedValue<String?>>{};
+  static _TimedValue<List<PlaceSuggestion>>? _localCatalog;
+
+  static String _normalized(String value) =>
+      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+  static Future<List<PlaceSuggestion>> localSuggestions(String query) async {
+    var catalog = _localCatalog;
+    if (catalog == null ||
+        DateTime.now().difference(catalog.createdAt) > catalog.ttl) {
+      final client = SupabaseService().client;
+      final user = client.auth.currentUser;
+      if (user == null) return const [];
+      try {
+        final responses = await Future.wait([
+          client
+              .from('passenger_saved_places')
+              .select('id,label,address,latitude,longitude')
+              .order('created_at', ascending: false)
+              .limit(50),
+          client
+              .from('trips')
+              .select(
+                  'pickup_address,pickup_lat,pickup_lng,destination_address,destination_lat,destination_lng')
+              .eq('passenger_id', user.id)
+              .order('created_at', ascending: false)
+              .limit(50),
+        ]);
+        final results = <PlaceSuggestion>[];
+        final seen = <String>{};
+        void add(String id, String name, String address, num? lat, num? lng) {
+          if (lat == null || lng == null || address.trim().length < 3) return;
+          final key =
+              '${_normalized(address)}|${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}';
+          if (!seen.add(key)) return;
+          results.add(PlaceSuggestion(
+            id: id,
+            name: name,
+            address: address,
+            point: LatLng(lat.toDouble(), lng.toDouble()),
+          ));
+        }
+
+        for (final raw in responses[0] as List) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          add(
+              'saved:${row['id']}',
+              row['label']?.toString() ?? 'Guardado',
+              row['address']?.toString() ?? '',
+              row['latitude'] as num?,
+              row['longitude'] as num?);
+        }
+        var index = 0;
+        for (final raw in responses[1] as List) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          add(
+              'recent:p:${index++}',
+              'Recogida reciente',
+              row['pickup_address']?.toString() ?? '',
+              row['pickup_lat'] as num?,
+              row['pickup_lng'] as num?);
+          add(
+              'recent:d:${index++}',
+              'Destino reciente',
+              row['destination_address']?.toString() ?? '',
+              row['destination_lat'] as num?,
+              row['destination_lng'] as num?);
+        }
+        catalog = _TimedValue(results, _localCatalogTtl);
+        _localCatalog = catalog;
+      } catch (_) {
+        return const [];
+      }
+    }
+    final words = _normalized(query).split(' ');
+    return catalog.value
+        .where((place) {
+          final candidate = _normalized('${place.name} ${place.address}');
+          return words.every(candidate.contains);
+        })
+        .take(6)
+        .toList();
+  }
 
   static T? _cached<T>(Map<String, _TimedValue<T>> cache, String key) {
     final value = cache[key];

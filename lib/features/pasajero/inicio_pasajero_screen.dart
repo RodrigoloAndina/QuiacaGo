@@ -449,7 +449,9 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     final DireccionElegida? selection;
     try {
       if (suggestion != null) {
-        final resolved = await AddressSearchService.resolvePlace(suggestion.id);
+        final resolved = suggestion.point == null
+            ? await AddressSearchService.resolvePlace(suggestion.id)
+            : (point: suggestion.point!, address: suggestion.address);
         if (!mounted) return;
         selection = resolved == null
             ? await Navigator.of(context).push<DireccionElegida>(
@@ -505,9 +507,6 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     if (point == null) {
       _seleccionarEnMapa(recogida: recogida);
     } else {
-      if (_googleMaps && address.trim().isEmpty) {
-        unawaited(_mostrarDireccionDelPin(point, recogida: recogida));
-      }
       if (recogida && !_destinationConfirmed) {
         await _editarDireccion(recogida: false, buscarAhora: true);
       } else {
@@ -516,30 +515,17 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     }
   }
 
-  Future<void> _mostrarDireccionDelPin(LatLng point,
-      {required bool recogida}) async {
-    final address = (await AddressSearchService.reverse([point])).single;
-    if (!mounted || _estado != EstadoPasajero.inicio || address == null) return;
-    final stillConfirmed = recogida
-        ? _pickupConfirmed && _pasajeroPos == point
-        : _destinationConfirmed && _destinoPos == point;
-    if (stillConfirmed) {
-      (recogida ? _origenCtrl : _destinoCtrl).text = address;
-    }
-  }
-
   Future<void> _confirmarPuntoDelMapa() async {
     if (_googleMaps && !_manualMapReady) return;
     if (_selectingPickup) {
       setState(() {
         _pickupConfirmed = true;
-        if (_googleMaps) _origenCtrl.clear();
+        if (_googleMaps) {
+          _origenCtrl.text = AddressSearchService.pickupPinLabel;
+        }
         _selectingPickup = false;
         _isPanelMinimized = false;
       });
-      if (_googleMaps) {
-        unawaited(_mostrarDireccionDelPin(_pasajeroPos, recogida: true));
-      }
       if (!_destinationConfirmed) {
         await _editarDireccion(recogida: false, buscarAhora: true);
       } else {
@@ -553,12 +539,11 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
     }
     setState(() {
       _destinationConfirmed = true;
-      if (_googleMaps) _destinoCtrl.clear();
+      if (_googleMaps) {
+        _destinoCtrl.text = AddressSearchService.destinationPinLabel;
+      }
       _isPanelMinimized = false;
     });
-    if (_googleMaps) {
-      unawaited(_mostrarDireccionDelPin(_destinoPos, recogida: false));
-    }
     unawaited(_cargarVistaPreviaRuta());
   }
 

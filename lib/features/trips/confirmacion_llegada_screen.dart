@@ -26,12 +26,56 @@ class ConfirmacionLlegadaScreen extends StatefulWidget {
 class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
   LatLng _lugarEncuentro = const LatLng(0, 0);
   StreamSubscription<TripModel>? _tripSub;
+  Timer? _waitTimer;
+  Duration _remainingWait = const Duration(minutes: 10);
+  DateTime? _arrivalDeadline;
+  bool _autoCancelling = false;
+  bool _closing = false;
 
   @override
   void initState() {
     super.initState();
     _cargarUbicacionReal();
     _escucharViaje();
+    _startAutomaticWait();
+  }
+
+  void _startAutomaticWait() {
+    void update() {
+      final trip = CurrentTripSession().currentTrip;
+      if (trip == null || trip.status != 'arrived' || _closing) return;
+      _arrivalDeadline ??= (trip.arrivedAt ?? DateTime.now().toUtc())
+          .add(const Duration(minutes: 10));
+      final remaining = _arrivalDeadline!.difference(DateTime.now().toUtc());
+      if (remaining <= Duration.zero) {
+        if (mounted) setState(() => _remainingWait = Duration.zero);
+        _cancelAfterWait();
+      } else if (mounted) {
+        setState(() => _remainingWait = remaining);
+      }
+    }
+
+    update();
+    _waitTimer = Timer.periodic(const Duration(seconds: 1), (_) => update());
+  }
+
+  Future<void> _cancelAfterWait() async {
+    final trip = CurrentTripSession().currentTrip;
+    if (trip == null || _autoCancelling || _closing) return;
+    setState(() => _autoCancelling = true);
+    final result = await TripService.cancelarPorEsperaAgotada(trip.id);
+    if (!mounted) return;
+    setState(() => _autoCancelling = false);
+    if (result == null || !result.success) return;
+    _closing = true;
+    await _tripSub?.cancel();
+    CurrentTripSession().clear();
+    if (!mounted) return;
+    context.go('/home');
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+          content: Text('Viaje cancelado automáticamente por espera agotada.')),
+    );
   }
 
   void _escucharViaje() {
@@ -40,12 +84,18 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
     _tripSub = TripService.escucharViaje(trip.id).listen((updated) {
       if (!mounted) return;
       if (updated.status == 'cancelled' || updated.status == 'requested') {
+        if (_closing) return;
+        _closing = true;
         CurrentTripSession().clear();
         context.go('/home');
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('El viaje fue cancelado. Ya estás disponible.'),
         ));
       } else {
+        if (updated.arrivedAt != null) {
+          _arrivalDeadline =
+              updated.arrivedAt!.add(const Duration(minutes: 10));
+        }
         CurrentTripSession().setTrip(updated);
       }
     });
@@ -53,6 +103,7 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
 
   @override
   void dispose() {
+    _waitTimer?.cancel();
     _tripSub?.cancel();
     super.dispose();
   }
@@ -277,6 +328,25 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                     ),
 
                     const SizedBox(height: 16),
+
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        _autoCancelling
+                            ? 'Cancelando viaje por espera agotada…'
+                            : 'Cancelación automática en ${_remainingWait.inMinutes.toString().padLeft(2, '0')}:${(_remainingWait.inSeconds % 60).toString().padLeft(2, '0')}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ),
+
+                    const SizedBox(height: 12),
 
                     // Botón ingresar PIN para iniciar viaje
                     SizedBox(

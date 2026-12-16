@@ -28,6 +28,7 @@ orden:
 22. `public_location_catalog.sql`
 23. `driver_approval_validity.sql`
 24. `single_start_code_flow.sql`
+25. `automatic_no_show.sql`
 
 `public_location_catalog.sql` crea el catálogo compartido que la app consulta
 antes de Google Places. Cargar únicamente puntos públicos con coordenadas

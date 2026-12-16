@@ -497,6 +497,24 @@ class TripService {
     }
   }
 
+  static Future<TripCancellationResult?> cancelarPorEsperaAgotada(
+      String tripId) async {
+    if (!await OfflineSyncService().checkNow()) return null;
+    try {
+      final response = await _supabase.rpc(
+        'cancel_arrived_trip_after_wait',
+        params: {'p_trip_id': tripId},
+      );
+      if (response is Map) {
+        return TripCancellationResult.fromMap(
+            Map<String, dynamic>.from(response));
+      }
+    } catch (_) {
+      // El temporizador vuelve a intentar mientras el viaje siga esperando.
+    }
+    return null;
+  }
+
   /// Obtiene un viaje específico por ID
   static Future<TripModel> _withPassengerCodes(
       TripModel trip, String? passengerId) async {

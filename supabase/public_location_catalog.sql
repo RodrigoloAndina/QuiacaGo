@@ -34,6 +34,20 @@ create policy public_location_catalog_admin_write on public.public_location_cata
 grant select on public.public_location_catalog to authenticated;
 grant insert,update,delete on public.public_location_catalog to authenticated;
 
+insert into public.public_location_catalog
+  (name,address,aliases,category,latitude,longitude,priority)
+values
+  ('Hospital Dr. Jorge Uro','La Quiaca, Jujuy',
+   array['hospital','jorge uro','hospital la quiaca'],'health',
+   -22.1103984,-65.5977078,200)
+on conflict (name,latitude,longitude) do update set
+  address=excluded.address,
+  aliases=excluded.aliases,
+  category=excluded.category,
+  priority=excluded.priority,
+  enabled=true,
+  updated_at=now();
+
 commit;
 
 -- Ejemplo para cargar desde el SQL Editor después de verificar coordenadas:

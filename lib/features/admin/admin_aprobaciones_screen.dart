@@ -7,6 +7,7 @@ import '../../services/auth_service.dart';
 import '../../services/driver_document_service.dart';
 import '../../services/driver_document_rules.dart';
 import '../../services/supabase_service.dart';
+import 'admin_location_catalog_screen.dart';
 
 class AdminAprobacionesScreen extends StatefulWidget {
   const AdminAprobacionesScreen({super.key});
@@ -269,6 +270,11 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
     final visibleDrivers = _visibleDrivers;
     return Scaffold(
       appBar: AppBar(title: const Text('Conductores municipales'), actions: [
+        IconButton(
+            tooltip: 'Catálogo regional',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const AdminLocationCatalogScreen())),
+            icon: const Icon(LucideIcons.mapPin)),
         IconButton(
             tooltip: 'Reseñas reportadas',
             onPressed: () => context.push('/admin-resenas'),

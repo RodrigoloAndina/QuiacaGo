@@ -9,6 +9,9 @@ continuidad de seis meses con actualizaciones controladas.
 - Ejecutar `supabase/public_location_catalog.sql`.
 - Cargar solamente calles, barrios, organismos, centros de salud, escuelas,
   terminales, comercios y puntos turísticos públicos con coordenadas verificadas.
+- En el panel administrativo, abrir `Catálogo regional`, pegar el enlace largo
+  de Google Maps, extraer coordenadas y revisar nombre, dirección y alias antes
+  de guardar. Este análisis es local y no consume la API de Google.
 - No incorporar domicilios obtenidos de viajes ni lugares privados de pasajeros.
 - Confirmar que `trips` y `driver_locations` estén en la publicación
   `supabase_realtime`.

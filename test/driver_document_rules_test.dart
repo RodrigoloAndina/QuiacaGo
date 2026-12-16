@@ -44,5 +44,29 @@ void main() {
       expect(summary.pending, ['insurance']);
       expect(summary.canBeApproved, isFalse);
     });
+
+    test('limita el alta a 30 días si los documentos duran más', () {
+      final documents = [
+        {'document_type': 'license', 'expires_at': '2027-03-01'},
+        {'document_type': 'insurance', 'expires_at': '2027-02-01'},
+        {'document_type': 'vtv', 'expires_at': '2027-01-31'},
+      ];
+      expect(
+          DriverDocumentRules.approvalDays(documents,
+              now: DateTime(2026, 12, 16)),
+          30);
+    });
+
+    test('limita el alta al documento que vence primero', () {
+      final documents = [
+        {'document_type': 'license', 'expires_at': '2027-01-10'},
+        {'document_type': 'insurance', 'expires_at': '2026-12-24'},
+        {'document_type': 'vtv', 'expires_at': '2027-01-02'},
+      ];
+      expect(
+          DriverDocumentRules.approvalDays(documents,
+              now: DateTime(2026, 12, 16)),
+          8);
+    });
   });
 }

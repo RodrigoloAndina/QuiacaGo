@@ -120,7 +120,16 @@ begin
  update public.driver_documents set status=case when p_approved then 'approved' else 'rejected' end
  where driver_id=p_driver_id;
  update public.profiles set is_approved=p_approved,
-  approved_until=case when p_approved then now()+(greatest(1,least(p_days,365))||' days')::interval else null end,
+  approved_until=case when p_approved then least(
+   now()+(greatest(1,least(p_days,30))||' days')::interval,
+   coalesce(
+    (select min(expires_at)::timestamptz + interval '1 day'
+     from public.driver_documents
+     where driver_id=p_driver_id
+       and document_type in ('license','insurance','vtv')),
+    now()+interval '30 days'
+   )
+  ) else null end,
   suspension_reason=case when p_approved then null
    else 'Documentación rechazada por la administración municipal' end
  where id=p_driver_id;

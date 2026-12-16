@@ -113,27 +113,31 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
     final name = driver['full_name']?.toString() ?? 'el conductor';
     final documents = _documentsByDriver[driverId] ?? const [];
     final summary = DriverDocumentRules.summarize(documents);
+    final approvalDays = DriverDocumentRules.approvalDays(documents);
+    final limitingExpiry =
+        DriverDocumentRules.earliestRequiredExpiry(documents);
     if (approved && !summary.canBeApproved) {
       _showMessage(summary.missing.isNotEmpty
           ? 'Faltan ${summary.missing.length} documentos obligatorios.'
           : 'Hay documentos vencidos o sin fecha válida.');
       return;
     }
-    final message = await _reviewMessage(name, approved);
+    final message =
+        await _reviewMessage(name, approved, approvalDays, limitingExpiry);
     if (message == null) return;
     if (mounted) setState(() => _reviewingDriverId = driverId);
     try {
       await SupabaseService().client.rpc('review_driver_and_notify', params: {
         'p_driver_id': driverId,
         'p_approved': approved,
-        'p_days': 60,
+        'p_days': approvalDays,
         'p_title': approved ? 'Legajo aprobado' : 'Legajo observado',
         'p_message': message,
       });
       await _load();
       _showMessage(
           approved
-              ? '$name quedó habilitado por 60 días.'
+              ? '$name quedó habilitado por $approvalDays días.'
               : '$name quedó inhabilitado y recibió la observación.',
           success: approved);
     } catch (e) {
@@ -163,10 +167,11 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
     ));
   }
 
-  Future<String?> _reviewMessage(String name, bool approved) async {
+  Future<String?> _reviewMessage(String name, bool approved, int approvalDays,
+      DateTime? limitingExpiry) async {
     final controller = TextEditingController(
       text: approved
-          ? 'Tu legajo fue aprobado. Ya podés trabajar en QuiacaGo durante los próximos 60 días.'
+          ? 'Tu legajo fue aprobado. Ya podés trabajar en QuiacaGo durante los próximos $approvalDays días.'
           : '',
     );
     final result = await showDialog<String>(
@@ -175,7 +180,7 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
         title: Text(approved ? 'Aprobar a $name' : 'Observar legajo de $name'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(approved
-              ? 'Se aprobarán los cinco documentos y se habilitará al conductor.'
+              ? 'Se aprobarán los cinco documentos y se habilitará al conductor por $approvalDays días.${approvalDays < 30 && limitingExpiry != null ? ' La vigencia se limita porque un documento vence el ${_formatDate(limitingExpiry)}.' : ''}'
               : 'Explicá qué debe corregir para que pueda resolverlo sin demoras.'),
           const SizedBox(height: 14),
           TextField(
@@ -197,13 +202,19 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
               if (controller.text.trim().isEmpty) return;
               Navigator.pop(context, controller.text.trim());
             },
-            child: Text(approved ? 'Aprobar' : 'ENVIAR OBSERVACIÓN'),
+            child: Text(
+                approved ? 'Aprobar $approvalDays días' : 'ENVIAR OBSERVACIÓN'),
           ),
         ],
       ),
     );
     controller.dispose();
     return result;
+  }
+
+  String _formatDate(DateTime? value) {
+    if (value == null) return 'sin fecha';
+    return '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year}';
   }
 
   List<Map<String, dynamic>> get _visibleDrivers {
@@ -339,6 +350,11 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                     const [];
                             final summary =
                                 DriverDocumentRules.summarize(documents);
+                            final approvalDays =
+                                DriverDocumentRules.approvalDays(documents);
+                            final limitingExpiry =
+                                DriverDocumentRules.earliestRequiredExpiry(
+                                    documents);
                             final reviewing =
                                 _reviewingDriverId == d['id'].toString();
                             return Card(
@@ -355,7 +371,7 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                 title: Text(
                                     d['full_name']?.toString() ?? 'Conductor'),
                                 subtitle: Text(
-                                    '${approved ? 'Habilitado' : 'Pendiente'} · ${d['plate'] ?? 'Sin patente'} · ${documents.length}/5 documentos'),
+                                    '${approved ? 'Habilitado hasta ${_formatDate(DateTime.tryParse(d['approved_until']?.toString() ?? ''))}' : 'Pendiente'} · ${d['plate'] ?? 'Sin patente'} · ${documents.length}/5 documentos'),
                                 children: [
                                   Padding(
                                     padding: const EdgeInsets.fromLTRB(
@@ -371,6 +387,16 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                               'Vehículo pendiente'),
                                           const SizedBox(height: 8),
                                           _summaryLine(summary),
+                                          if (!approved &&
+                                              summary.canBeApproved) ...[
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              'Alta propuesta: $approvalDays días${approvalDays < 30 && limitingExpiry != null ? ' · limitada por vencimiento ${_formatDate(limitingExpiry)}' : ' · máximo administrativo de 30 días'}',
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodyMedium,
+                                            ),
+                                          ],
                                         ]),
                                   ),
                                   for (final definition
@@ -449,7 +475,8 @@ class _AdminAprobacionesScreenState extends State<AdminAprobacionesScreen> {
                                                     : null,
                                                 icon: const Icon(
                                                     LucideIcons.badgeCheck),
-                                                label: const Text('Aprobar')),
+                                                label: Text(
+                                                    'Aprobar $approvalDays días')),
                                           ],
                                         ]),
                                   ),

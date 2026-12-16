@@ -88,6 +88,33 @@ class DriverDocumentRules {
     return expiryDay.difference(today).inDays;
   }
 
+  static DateTime? earliestRequiredExpiry(
+      Iterable<Map<String, dynamic>> documents) {
+    DateTime? earliest;
+    for (final document in documents) {
+      final definition =
+          definitionFor(document['document_type']?.toString() ?? '');
+      if (!definition.requiresExpiry) continue;
+      final expiry =
+          DateTime.tryParse(document['expires_at']?.toString() ?? '');
+      if (expiry != null && (earliest == null || expiry.isBefore(earliest))) {
+        earliest = expiry;
+      }
+    }
+    return earliest;
+  }
+
+  static int approvalDays(
+    Iterable<Map<String, dynamic>> documents, {
+    DateTime? now,
+    int maxDays = 30,
+  }) {
+    final expiry = earliestRequiredExpiry(documents);
+    final days = daysUntilExpiry(expiry, now: now);
+    if (days == null) return maxDays;
+    return days.clamp(1, maxDays);
+  }
+
   static DriverDocumentSummary summarize(
     Iterable<Map<String, dynamic>> documents, {
     DateTime? now,

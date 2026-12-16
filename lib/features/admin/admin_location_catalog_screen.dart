@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:lucide_icons/lucide_icons.dart';
 
+import '../../core/constants/app_constants.dart';
 import '../../services/google_maps_link_parser.dart';
+import '../../services/map_tile_service.dart';
 import '../../services/supabase_service.dart';
 
 class AdminLocationCatalogScreen extends StatefulWidget {
@@ -20,10 +24,12 @@ class _AdminLocationCatalogScreenState
   final _aliases = TextEditingController();
   final _latitude = TextEditingController();
   final _longitude = TextEditingController();
+  final _mapController = MapController();
   var _category = 'public_place';
   var _loading = false;
   String? _error;
   List<Map<String, dynamic>> _locations = [];
+  LatLng? _selectedPoint;
 
   static const _categories = {
     'public_place': 'Punto público',
@@ -82,8 +88,34 @@ class _AdminLocationCatalogScreenState
     setState(() {
       _latitude.text = point.latitude.toStringAsFixed(7);
       _longitude.text = point.longitude.toStringAsFixed(7);
+      _selectedPoint = point;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _mapController.move(point, 16);
     });
     _message('Coordenadas extraídas correctamente.', success: true);
+  }
+
+  void _selectPoint(LatLng point) {
+    if (!GoogleMapsLinkParser.isInOperatingRegion(point)) {
+      _message('El punto está fuera de la región operativa permitida.');
+      return;
+    }
+    setState(() {
+      _selectedPoint = point;
+      _latitude.text = point.latitude.toStringAsFixed(7);
+      _longitude.text = point.longitude.toStringAsFixed(7);
+    });
+  }
+
+  void _syncPointFromFields() {
+    final lat = double.tryParse(_latitude.text.trim());
+    final lng = double.tryParse(_longitude.text.trim());
+    if (lat == null || lng == null) return;
+    final point = LatLng(lat, lng);
+    if (!GoogleMapsLinkParser.isInOperatingRegion(point)) return;
+    setState(() => _selectedPoint = point);
+    _mapController.move(point, 16);
   }
 
   Future<void> _save() async {
@@ -128,6 +160,7 @@ class _AdminLocationCatalogScreenState
         controller.clear();
       }
       await _load();
+      if (mounted) setState(() => _selectedPoint = null);
       _message('Punto público guardado.', success: true);
     } catch (_) {
       _message('No se pudo guardar. Revisá permisos o datos duplicados.');
@@ -162,6 +195,7 @@ class _AdminLocationCatalogScreenState
     ]) {
       controller.dispose();
     }
+    _mapController.dispose();
     super.dispose();
   }
 
@@ -224,6 +258,7 @@ class _AdminLocationCatalogScreenState
               Expanded(
                   child: TextField(
                       controller: _latitude,
+                      onChanged: (_) => _syncPointFromFields(),
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(labelText: 'Latitud'))),
@@ -231,11 +266,55 @@ class _AdminLocationCatalogScreenState
               Expanded(
                   child: TextField(
                       controller: _longitude,
+                      onChanged: (_) => _syncPointFromFields(),
                       keyboardType:
                           const TextInputType.numberWithOptions(decimal: true),
                       decoration:
                           const InputDecoration(labelText: 'Longitud'))),
             ]),
+            const SizedBox(height: 12),
+            Text('Ubicación en OpenStreetMap',
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 6),
+            const Text(
+                'El pin muestra el destino seleccionado. También podés tocar el mapa para ajustar las coordenadas.'),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 320,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: FlutterMap(
+                  mapController: _mapController,
+                  options: MapOptions(
+                    initialCenter: const LatLng(
+                        AppConstants.laQuiacaLat, AppConstants.laQuiacaLng),
+                    initialZoom: 14,
+                    onTap: (_, point) => _selectPoint(point),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate: MapTileService.urlTemplate,
+                      userAgentPackageName: 'com.quiacago.admin',
+                    ),
+                    if (_selectedPoint != null)
+                      MarkerLayer(markers: [
+                        Marker(
+                          point: _selectedPoint!,
+                          width: 52,
+                          height: 52,
+                          alignment: Alignment.topCenter,
+                          child: const Icon(Icons.location_pin,
+                              size: 52, color: Colors.red),
+                        ),
+                      ]),
+                    const RichAttributionWidget(attributions: [
+                      TextSourceAttribution(MapTileService.attribution),
+                    ]),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: _loading ? null : _save,
               icon: const Icon(LucideIcons.save),

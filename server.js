@@ -6,6 +6,7 @@ const PORT = process.env.PORT || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const PREVIEW_DIR = path.join(__dirname, 'preview');
 const ADMIN_DIR = path.join(__dirname, 'admin_web');
+const ASSETS_DIR = path.join(__dirname, 'assets');
 const SUPABASE_DIR = path.join(__dirname, 'supabase');
 
 const mimeTypes = {
@@ -17,6 +18,7 @@ const mimeTypes = {
   '.jpg': 'image/jpeg',
   '.gif': 'image/gif',
   '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf',
 };
 
 function safePath(base, requestPath) {
@@ -47,7 +49,11 @@ const server = http.createServer((req, res) => {
 
   // Archivos Estáticos y Web Panel Admin
   let targetDir = PREVIEW_DIR;
-  if (reqUrl.startsWith('/admin')) {
+  const pathname = reqUrl.split('?')[0];
+  if (/^\/admin\/assets\/(?:fonts\/(?:Inter-(?:400|500|600)|Montserrat-(?:600|700))\.ttf|icons\/cardon\.svg)$/.test(pathname)) {
+    targetDir = ASSETS_DIR;
+    reqUrl = pathname.slice('/admin/assets'.length);
+  } else if (pathname === '/admin' || pathname.startsWith('/admin/')) {
     targetDir = ADMIN_DIR;
     reqUrl = reqUrl.replace('/admin', '') || '/';
   }

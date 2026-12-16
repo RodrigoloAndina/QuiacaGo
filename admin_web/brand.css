@@ -1,0 +1,153 @@
+@font-face {
+  font-family: Inter;
+  src: url("./assets/fonts/Inter-400.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: Inter;
+  src: url("./assets/fonts/Inter-600.ttf") format("truetype");
+  font-weight: 600 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Montserrat;
+  src: url("./assets/fonts/Montserrat-700.ttf") format("truetype");
+  font-weight: 700 900;
+  font-display: swap;
+}
+
+/* Atardecer Puneño, from lib/core/theme/tokens.dart. */
+:root {
+  --primary: #c84b31;
+  --primary-pressed: #a83a24;
+  --primary-light: #f5e1df;
+  --secondary: #2c5f7c;
+  --secondary-soft: #e6eef3;
+  --secondary-pressed: #21485e;
+  --accent: #f4b942;
+  --accent-pressed: #d99f2e;
+  --accent-orange: var(--primary-pressed);
+  --surface: #f7f5f0;
+  --card-bg: #fff;
+  --border-color: #e5e1d8;
+  --ink: #2e2e2e;
+  --text-muted: #5c5c5c;
+  --accent-green: #3a7d44;
+  --success-text: #2c6134;
+  --success-soft: #e1ece2;
+  --warning-text: #764303;
+  --warning-soft: #faedd9;
+  --accent-red: #b93a2e;
+  --danger-text: #912b22;
+  --danger-soft: #f5e1df;
+  --shadow-card: 0 2px 8px rgb(0 0 0 / 6%);
+  --shadow-floating: 0 2px 16px rgb(0 0 0 / 12%);
+  --body-font: Inter, system-ui, sans-serif;
+  --heading-font: Montserrat, var(--body-font);
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-mark {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--primary);
+  color: var(--card-bg);
+  flex: none;
+}
+
+.cardon {
+  display: inline-block;
+  width: 75%;
+  height: 75%;
+  background-color: currentColor;
+  mask: url("./assets/icons/cardon.svg") center / contain no-repeat;
+  -webkit-mask: url("./assets/icons/cardon.svg") center / contain no-repeat;
+}
+
+.brand-name {
+  font: 700 20px/1.2 var(--heading-font);
+  letter-spacing: -.01em;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.brand-go {
+  color: var(--accent);
+  -webkit-text-stroke: .6px var(--warning-text);
+}
+.brand-caption {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.login-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  padding: 24px 16px;
+  overflow: auto;
+  background: var(--surface);
+}
+.login-card {
+  width: min(100%, 430px);
+  margin: auto;
+  padding: clamp(24px, 5vw, 40px);
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  box-shadow: var(--shadow-floating);
+}
+.login-card .brand-lockup { margin-bottom: 28px; }
+.login-card .brand-mark { width: 56px; height: 56px; }
+.login-card .brand-name { font-size: 24px; }
+.login-title {
+  margin: 0 0 20px;
+  font: 700 20px/1.2 var(--heading-font);
+}
+.login-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.login-field {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+.login-error {
+  display: none;
+  color: var(--danger-text);
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.login-card .login-button {
+  width: 100%;
+  min-height: 44px;
+  justify-content: center;
+  margin-top: 4px;
+}
+
+.admin-nav { display: grid; gap: 4px; min-width: 0; }
+@media (max-width: 800px) {
+  .admin-nav { display: flex; overflow-x: auto; padding: 4px; scrollbar-width: thin; }
+  .sidebar .brand-mark { width: 36px; height: 36px; border-radius: 12px; }
+  .sidebar .brand-name { font-size: 18px; }
+}

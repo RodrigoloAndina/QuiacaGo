@@ -5,7 +5,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>QuiacaGo - Panel Web de Administración Central</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300327d'/%3E%3Cpath d='M17 39V25a8 8 0 0 1 8-8h14a8 8 0 0 1 8 8v14h-5l-3-6H25l-3 6h-5Zm9-11h12l-2-6h-8l-2 6Z' fill='white'/%3E%3Ccircle cx='23' cy='42' r='5' fill='%23fe8c65'/%3E%3Ccircle cx='41' cy='42' r='5' fill='%23fe8c65'/%3E%3C/svg%3E">
+  <link rel="icon" href="/admin/assets/icons/cardon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#F7F5F0">
+  <link rel="stylesheet" href="/admin/brand.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
@@ -13,28 +15,18 @@
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--body-font);
       -webkit-font-smoothing: antialiased;
     }
 
     body {
-      background: #f4f6fb;
-      color: #1e293b;
+      background: var(--surface);
+      color: var(--ink);
       display: flex;
       height: 100vh;
       overflow: hidden;
     }
 
-    :root {
-      --primary: #00327d;
-      --primary-light: #e0e7ff;
-      --accent-orange: #9d4221;
-      --accent-green: #10b981;
-      --accent-red: #ef4444;
-      --card-bg: #ffffff;
-      --border-color: #e2e8f0;
-      --text-muted: #64748b;
-    }
 
     /* Minimalist Vector SVG Icons Only */
     .svg-icon {
@@ -53,8 +45,8 @@
 
     /* Sidebar Clean Desktop */
     .sidebar {
-      width: 240px;
-      background: #ffffff;
+      width: 256px;
+      background: var(--card-bg);
       border-right: 1px solid var(--border-color);
       display: flex;
       flex-direction: column;
@@ -71,29 +63,6 @@
       margin-bottom: 20px;
     }
 
-    .avatar-img {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: #00327d;
-      color: white;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 15px;
-      flex-shrink: 0;
-    }
-
-    .brand-mark {
-      width: 64px;
-      height: 64px;
-      margin: 0 auto 14px;
-      filter: drop-shadow(0 8px 16px rgba(0, 50, 125, .2));
-    }
-
-    .avatar-img svg,
-    .brand-mark svg { width: 100%; height: 100%; display: block; }
 
     .nav-item {
       display: flex;
@@ -101,7 +70,7 @@
       gap: 12px;
       padding: 12px 14px;
       border-radius: 12px;
-      color: #64748b;
+      color: var(--text-muted);
       font-weight: 600;
       font-size: 14px;
       cursor: pointer;
@@ -111,13 +80,13 @@
     }
 
     .nav-item:hover {
-      background: #f1f5f9;
-      color: #1e293b;
+      background: var(--surface);
+      color: var(--ink);
     }
 
     .nav-item.active {
       background: var(--primary-light);
-      color: var(--primary);
+      color: var(--primary-pressed);
       font-weight: 700;
     }
 
@@ -138,9 +107,11 @@
     }
 
     .page-title {
-      font-size: 26px;
+      font-family: var(--heading-font);
+      letter-spacing: -.01em;
+      font-size: 24px;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--ink);
       line-height: 1.2;
     }
 
@@ -155,10 +126,10 @@
       padding: 9px 18px;
       border-radius: 20px;
       border: 1px solid var(--border-color);
-      background: white;
+      background: var(--card-bg);
       font-size: 13px;
       font-weight: 700;
-      color: #334155;
+      color: var(--ink);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -167,10 +138,12 @@
     }
 
     .action-btn-primary {
-      background: var(--primary);
-      color: white;
-      border: none;
+      background: var(--accent);
+      color: var(--ink);
+      border-color: transparent;
     }
+    .action-btn-primary:hover { background: var(--accent-pressed); }
+    .action-btn:not(.action-btn-primary):hover { background: var(--surface); }
 
     /* Metrics Row */
     .metrics-row {
@@ -181,11 +154,11 @@
     }
 
     .metric-card {
-      background: white;
+      background: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 16px;
       padding: 16px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+      box-shadow: var(--shadow-card);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
@@ -204,15 +177,13 @@
     }
 
     .metric-header span {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      min-width: 0;
     }
 
     .metric-num {
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--ink);
       margin: 8px 0 2px;
       line-height: 1;
     }
@@ -235,21 +206,31 @@
     }
 
     .card-box {
-      background: white;
+      background: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 20px;
       padding: 22px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+      box-shadow: var(--shadow-card);
     }
 
     .card-title {
-      font-size: 17px;
+      font-family: var(--heading-font);
+      font-size: 18px;
       font-weight: 800;
-      color: #0f172a;
+      color: var(--ink);
       display: flex;
       justify-content: space-between;
       align-items: center;
       margin-bottom: 18px;
+    }
+
+    .chart-heading { flex-wrap: wrap; gap: 8px 16px; }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font: 600 12px/1.4 var(--body-font);
+      color: var(--text-muted);
     }
 
     /* Enriched Chart Visualization */
@@ -268,7 +249,7 @@
       justify-content: space-between;
       font-size: 10px;
       font-weight: 700;
-      color: #94a3b8;
+      color: var(--text-muted);
     }
 
     .chart-grid-lines {
@@ -284,7 +265,7 @@
     }
 
     .grid-line {
-      border-bottom: 1px dashed #e2e8f0;
+      border-bottom: 1px dashed var(--border-color);
       width: 100%;
     }
 
@@ -312,13 +293,13 @@
     .val-label {
       font-size: 10px;
       font-weight: 800;
-      color: #475569;
+      color: var(--text-muted);
       margin-bottom: 4px;
     }
 
     .chart-bar {
       width: 100%;
-      background: #cbd5e1;
+      background: var(--border-color);
       border-radius: 6px 6px 0 0;
       transition: all 0.3s ease;
       cursor: pointer;
@@ -330,11 +311,11 @@
     }
 
     .chart-bar.active-blue {
-      background: #00327d;
+      background: var(--secondary);
     }
 
     .chart-bar.active-orange {
-      background: #9d4221;
+      background: var(--primary-pressed);
     }
 
     /* Recent Activity */
@@ -354,8 +335,8 @@
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      background: #e0e7ff;
-      color: #00327d;
+      background: var(--secondary-soft);
+      color: var(--secondary);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -368,18 +349,18 @@
       gap: 8px;
       padding: 10px 20px;
       border-radius: 20px;
-      background: #f1f5f9;
-      color: #00327d;
+      background: var(--surface);
+      color: var(--secondary);
       font-size: 13px;
       font-weight: 700;
       text-decoration: none;
       transition: background 0.2s;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border-color);
       cursor: pointer;
     }
 
     .btn-record-link:hover {
-      background: #e0e7ff;
+      background: var(--secondary-soft);
     }
 
     /* Tables & Controls */
@@ -404,7 +385,7 @@
       padding: 14px 12px;
       border-bottom: 1px solid var(--border-color);
       font-size: 13px;
-      color: #334155;
+      color: var(--ink);
       vertical-align: middle;
     }
 
@@ -417,13 +398,13 @@
     }
 
     .badge-approved {
-      background: #dcfce7;
-      color: #15803d;
+      background: var(--success-soft);
+      color: var(--success-text);
     }
 
     .badge-suspended {
-      background: #fee2e2;
-      color: #b91c1c;
+      background: var(--danger-soft);
+      color: var(--danger-text);
     }
 
     .btn-sm {
@@ -440,22 +421,22 @@
     }
 
     .btn-green {
-      background: #10b981;
-      color: white;
+      background: var(--accent-green);
+      color: var(--card-bg);
     }
 
     .btn-red {
-      background: #ef4444;
-      color: white;
+      background: var(--accent-red);
+      color: var(--card-bg);
     }
 
     .btn-blue {
-      background: #00327d;
-      color: white;
+      background: var(--secondary);
+      color: var(--card-bg);
     }
 
     .days-select {
-      background: #ffffff;
+      background: var(--card-bg);
       border: 1.5px solid var(--primary);
       color: var(--primary);
       padding: 6px 10px;
@@ -470,14 +451,14 @@
     .taxi-car-badge {
       width: 44px;
       height: 44px;
-      background: #00327d;
-      border: 3px solid #fe8c65;
+      background: var(--accent);
+      border: 2px solid var(--primary-pressed);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      color: white;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+      color: var(--ink);
+      box-shadow: var(--shadow-card);
       transition: all 0.8s ease-in-out;
     }
 
@@ -494,7 +475,7 @@
       left: 0;
       right: 0;
       bottom: 0;
-      background: rgba(15, 23, 42, 0.6);
+      background: rgb(46 46 46 / 55%);
       backdrop-filter: blur(4px);
       display: flex;
       justify-content: center;
@@ -512,13 +493,13 @@
     }
 
     .modal-card {
-      background: white;
+      background: var(--card-bg);
       border-radius: 24px;
       padding: 28px;
       width: 620px;
       max-height: 85vh;
       overflow-y: auto;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      box-shadow: var(--shadow-floating);
     }
 
     .notification-wrap {
@@ -542,7 +523,7 @@
       padding: 0 5px;
       border-radius: 10px;
       background: var(--accent-red);
-      color: white;
+      color: var(--card-bg);
       border: 2px solid white;
       font-size: 10px;
       font-weight: 800;
@@ -558,10 +539,10 @@
       width: min(420px, calc(100vw - 32px));
       max-height: 520px;
       overflow: hidden;
-      background: white;
+      background: var(--card-bg);
       border: 1px solid var(--border-color);
       border-radius: 16px;
-      box-shadow: 0 18px 50px rgba(15, 23, 42, .18);
+      box-shadow: var(--shadow-floating);
       z-index: 1000;
       display: none;
     }
@@ -577,16 +558,16 @@
       padding: 14px 16px;
       border-top: 1px solid var(--border-color);
       cursor: pointer;
-      background: white;
+      background: var(--card-bg);
     }
 
     .notification-item.unread {
-      background: #eff6ff;
+      background: var(--secondary-soft);
       border-left: 4px solid var(--primary);
       padding-left: 12px;
     }
 
-    .notification-item:hover { background: #f8fafc; }
+    .notification-item:hover { background: var(--surface); }
 
     .record-grid {
       display: grid;
@@ -597,7 +578,7 @@
     .record-field label {
       display: block;
       margin-bottom: 5px;
-      color: #475569;
+      color: var(--text-muted);
       font-size: 11px;
       font-weight: 800;
       text-transform: uppercase;
@@ -607,10 +588,10 @@
     .record-field select {
       width: 100%;
       padding: 9px 10px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--border-color);
       border-radius: 9px;
-      background: white;
-      color: #0f172a;
+      background: var(--card-bg);
+      color: var(--ink);
       font-size: 13px;
     }
 
@@ -628,15 +609,14 @@
         z-index: 900;
         width: 100%;
         padding: 8px 10px;
-        flex-direction: row;
-        gap: 6px;
-        overflow-x: auto;
+        flex-direction: column;
+        gap: 4px;
         border-right: 0;
         border-bottom: 1px solid var(--border-color);
         box-shadow: 0 4px 14px rgba(15, 23, 42, .06);
       }
 
-      .user-profile-header { display: none; }
+      .user-profile-header { display: flex; padding: 4px 6px; margin: 0; border-bottom: 0; }
       .nav-item {
         flex: 0 0 auto;
         padding: 9px 11px;
@@ -663,22 +643,22 @@
       }
       .notification-panel {
         position: fixed;
-        top: 70px;
+        top: 116px;
         right: 10px;
         left: 10px;
         width: auto;
       }
       .record-grid { grid-template-columns: 1fr; }
     }
-    :focus-visible { outline: 3px solid #9d4221; outline-offset: 3px; }
+    :focus-visible { outline: 3px solid var(--primary-pressed); outline-offset: 3px; }
     button:disabled { opacity: .55; cursor: wait; }
     button, input, select, textarea { font: inherit; }
     .nav-item { border: 0; background: transparent; text-align: left; }
     .main-content, .card-box, .content-grid { min-width: 0; }
     .table-scroll { overflow-x: auto; }
     .pager { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; color: var(--text-muted); font-size: 13px; }
-    .notice { padding: 12px 16px; background: #eff6ff; border-radius: 12px; color: #00327d; font-size: 13px; margin-bottom: 18px; }
-    .case-message { margin: 10px 0; padding: 12px; background: #f8fafc; border: 1px solid var(--border-color); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .notice { padding: 12px 16px; background: var(--secondary-soft); border-radius: 12px; color: var(--secondary); font-size: 13px; margin-bottom: 18px; }
+    .case-message { margin: 10px 0; padding: 12px; background: var(--surface); border: 1px solid var(--border-color); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .case-message small { display: block; margin-bottom: 6px; color: var(--text-muted); }
     #caseMessage { width: 100%; resize: vertical; min-height: 90px; padding: 10px; border: 1px solid var(--border-color); border-radius: 10px; }
     @media (max-width: 480px) {
@@ -686,51 +666,51 @@
       .btn-sm, .action-btn { min-height: 40px; }
       .record-grid, .document-grid { grid-template-columns: 1fr !important; }
       #driverSearchInput { min-width: 0 !important; width: 100%; }
-      #adminLoginOverlay { overflow-y: auto; padding: 16px 0; }
+      #adminLoginOverlay { padding: 16px; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
 </head>
 
 <body>
-  <div id="adminLoginOverlay" style="position:fixed;inset:0;z-index:99999;background:#f1f5f9;display:flex;align-items:center;justify-content:center;">
-    <form onsubmit="loginAdmin(event)" style="width:min(420px,calc(100% - 32px));background:white;padding:32px;border-radius:20px;box-shadow:0 20px 60px rgba(15,23,42,.15);">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#00327d"/><path d="M15 39V26c0-6 4-10 10-10h14c6 0 10 4 10 10v13h-5l-3-7H23l-3 7h-5Zm10-13h14l-2-6H27l-2 6Z" fill="white"/><circle cx="22" cy="43" r="5" fill="#fe8c65"/><circle cx="42" cy="43" r="5" fill="#fe8c65"/></svg>
+  <div id="adminLoginOverlay" class="login-overlay">
+    <form class="login-card" onsubmit="loginAdmin(event)" aria-labelledby="adminLoginTitle">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true"><span class="cardon"></span></div>
+        <div>
+          <p class="brand-name">LaQuiaca<span class="brand-go">Go</span></p>
+          <p class="brand-caption">Administración · La Quiaca</p>
+        </div>
       </div>
-      <h2 style="color:#0b3b82;margin:0 0 6px;text-align:center;">Administración QuiacaGo</h2>
-      <p style="color:#64748b;margin:0 0 22px;text-align:center;">Operaciones y soporte · La Quiaca</p>
-      <label for="adminEmail" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Correo administrativo</label>
-      <input id="adminEmail" type="email" required autocomplete="username" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:14px;">
-      <label for="adminPassword" style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Contraseña</label>
-      <input id="adminPassword" type="password" required autocomplete="current-password" style="box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin-bottom:10px;">
-      <p id="adminLoginError" role="alert" style="display:none;color:#dc2626;font-size:12px;font-weight:600;"></p>
-      <button id="adminLoginButton" type="submit" style="width:100%;padding:13px;border:0;border-radius:10px;background:#0b3b82;color:white;font-weight:800;cursor:pointer;">INGRESAR</button>
+      <h1 id="adminLoginTitle" class="login-title">Ingresar al panel</h1>
+      <label for="adminEmail" class="login-label">Correo administrativo</label>
+      <input id="adminEmail" class="login-field" type="email" required autocomplete="username">
+      <label for="adminPassword" class="login-label">Contraseña</label>
+      <input id="adminPassword" class="login-field" type="password" required autocomplete="current-password">
+      <p id="adminLoginError" class="login-error" role="alert"></p>
+      <button id="adminLoginButton" class="action-btn action-btn-primary login-button" type="submit">Ingresar</button>
     </form>
   </div>
 
-  <!-- Sidebar Minimalist Desktop Navigation -->
-  <div class="sidebar">
-    <div class="user-profile-header">
-      <div class="avatar-img" aria-hidden="true">
-        <svg viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#00327d"/><path d="M15 39V26c0-6 4-10 10-10h14c6 0 10 4 10 10v13h-5l-3-7H23l-3 7h-5Zm10-13h14l-2-6H27l-2 6Z" fill="white"/><circle cx="22" cy="43" r="5" fill="#fe8c65"/><circle cx="42" cy="43" r="5" fill="#fe8c65"/></svg>
-      </div>
+  <aside class="sidebar">
+    <div class="user-profile-header brand-lockup">
+      <div class="brand-mark" aria-hidden="true"><span class="cardon"></span></div>
       <div>
-        <h4 style="font-size:14px; font-weight:800; color:#0f172a; line-height:1.2;">Admin Principal</h4>
-        <p style="font-size:11.5px; color:var(--text-muted);">Sistema Central</p>
+        <p class="brand-name">LaQuiaca<span class="brand-go">Go</span></p>
+        <p class="brand-caption">Panel de administración</p>
       </div>
     </div>
-
-    <div class="nav-item active" onclick="switchTab('tab-dashboard', this)">
+    <nav class="admin-nav" aria-label="Secciones del panel">
+    <button type="button" class="nav-item active" aria-current="page" onclick="switchTab('tab-dashboard', this)">
       <svg class="svg-icon" viewBox="0 0 24 24">
         <rect x="3" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="3" width="7" height="7" rx="1.5" />
         <rect x="14" y="14" width="7" height="7" rx="1.5" />
         <rect x="3" y="14" width="7" height="7" rx="1.5" />
       </svg>
-      <span>Dashboard</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-conductores', this)">
+      <span>Resumen</span>
+    </button>
+    <button type="button" class="nav-item" onclick="switchTab('tab-conductores', this)">
       <svg class="svg-icon" viewBox="0 0 24 24">
         <path d="M19 17h2l.64-2.54a6 6 0 0 0-1.82-5.46M3 17h2" />
         <circle cx="6.5" cy="17.5" r="2.5" />
@@ -738,47 +718,48 @@
         <path d="M14 9V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10" />
       </svg>
       <span>Conductores</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-usuarios', this)">
+    </button>
+    <button type="button" class="nav-item" onclick="switchTab('tab-usuarios', this)">
       <svg class="svg-icon" viewBox="0 0 24 24">
         <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
         <circle cx="8.5" cy="7" r="4" />
         <path d="M20 8v6M23 11h-6" />
       </svg>
       <span>Usuarios e incidencias</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-mapa', this)">
+    </button>
+    <button type="button" class="nav-item" onclick="switchTab('tab-mapa', this)">
       <svg class="svg-icon" viewBox="0 0 24 24">
         <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
         <line x1="8" y1="2" x2="8" y2="18" />
         <line x1="16" y1="6" x2="16" y2="22" />
       </svg>
-      <span>Mapa en Vivo</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-viajes', this)">
+      <span>Mapa en vivo</span>
+    </button>
+    <button type="button" class="nav-item" onclick="switchTab('tab-viajes', this)">
       <svg class="svg-icon" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10" />
         <polyline points="12 6 12 12 16 14" />
       </svg>
       <span>Viajes</span>
-    </div>
-    <div class="nav-item" onclick="switchTab('tab-tarifas', this)">
+    </button>
+    <button type="button" class="nav-item" onclick="switchTab('tab-tarifas', this)">
       <svg class="svg-icon" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10" />
         <path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8" />
         <line x1="12" y1="6" x2="12" y2="18" />
       </svg>
       <span>Tarifas</span>
-    </div>
-  </div>
+    </button>
+    </nav>
+  </aside>
 
   <!-- Main Desktop Content Area -->
-  <div class="main-content">
+  <main class="main-content">
 
     <!-- Top Bar Title & Actions -->
     <div class="header-bar">
       <div>
-        <h1 class="page-title" id="mainHeaderTitle">Resumen de Operaciones</h1>
+        <h1 class="page-title" id="mainHeaderTitle">Resumen de operaciones</h1>
         <p class="page-subtitle" id="mainHeaderSubtitle">Visión general del estado actual del sistema en La Quiaca.</p>
       </div>
       <div style="display:flex; gap:10px;">
@@ -794,10 +775,10 @@
           <div class="notification-panel" id="notificationPanel">
             <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;gap:12px;">
               <div>
-                <strong style="font-size:14px;color:#0f172a;">Avisos de conductores</strong>
+                <strong style="font-size:14px;color:var(--ink);">Avisos de conductores</strong>
                 <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Altas, suspensiones y cambios de legajo</div>
               </div>
-              <button class="btn-sm" style="background:#e2e8f0;color:#334155;" onclick="markAllNotificationsRead(event)">Marcar leídas</button>
+              <button class="btn-sm" style="background:var(--border-color);color:var(--ink);" onclick="markAllNotificationsRead(event)">Marcar leídas</button>
             </div>
             <div class="notification-list" id="notificationList">
               <div style="padding:20px;text-align:center;color:var(--text-muted);font-size:12px;">Cargando avisos...</div>
@@ -874,13 +855,13 @@
       <div class="metric-card">
         <div class="metric-header">
           <span>Viajes en Curso</span>
-          <svg class="svg-icon" viewBox="0 0 24 24" style="stroke:#3b82f6;">
+          <svg class="svg-icon" viewBox="0 0 24 24" style="stroke:var(--secondary);">
             <polyline points="13 17 18 12 13 7" />
             <polyline points="6 17 11 12 6 7" />
           </svg>
         </div>
         <div class="metric-num" id="metricViajesEnCurso">0</div>
-        <div class="metric-sub" style="color:#3b82f6;">Servicios aceptados o iniciados</div>
+        <div class="metric-sub" style="color:var(--secondary);">Servicios aceptados o iniciados</div>
       </div>
 
       <div class="metric-card">
@@ -903,11 +884,11 @@
 
       <!-- Enriched Demanda por Hora Chart REAL -->
       <div class="card-box">
-        <div class="card-title">
+        <div class="card-title chart-heading">
           <span>Solicitudes de hoy por hora argentina</span>
-          <div style="display:flex; gap:12px; font-size:11px; font-weight:700; color:var(--text-muted);">
-            <span><strong style="color:#00327d;">■</strong> Franja Operativa</span>
-            <span><strong style="color:#9d4221;">■</strong> Pico de Solicitudes</span>
+          <div class="chart-legend">
+            <span><strong style="color:var(--secondary);">■</strong> Franja operativa</span>
+            <span><strong style="color:var(--primary-pressed);">■</strong> Pico de solicitudes</span>
           </div>
         </div>
 
@@ -940,7 +921,7 @@
 
       <!-- Recent Activity Card REAL -->
       <div class="card-box">
-        <div class="card-title">Actividad Reciente</div>
+        <div class="card-title">Actividad reciente</div>
 
         <div class="activity-list" id="activityList">
           <div style="text-align:center; color:var(--text-muted); font-size:12px; padding:20px;">Cargando registro de
@@ -957,7 +938,7 @@
               <line x1="16" y1="13" x2="8" y2="13" />
               <line x1="16" y1="17" x2="8" y2="17" />
             </svg>
-            <span>Ver Registro Completo de Usuarios</span> ➔
+            <span>Ver conductores</span> ➔
           </button>
         </div>
       </div>
@@ -1057,20 +1038,20 @@
     <div id="tab-mapa" class="card-box" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <h3 style="font-size:17px; font-weight:800; color:#0f172a;">Monitoreo GPS de Taxis Habilitados en La Quiaca
+          <h3 style="font-size:17px; font-weight:800; color:var(--ink);">Monitoreo GPS de Taxis Habilitados en La Quiaca
           </h3>
           <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Transmisión activa de posiciones en
             vivo.</p>
         </div>
         <div
-          style="background:#dcfce7; color:#15803d; padding:6px 14px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; gap:8px;">
-          <span style="width:8px; height:8px; background:#10b981; border-radius:50%;"></span>
+          style="background:var(--success-soft); color:var(--success-text); padding:6px 14px; border-radius:12px; font-weight:800; font-size:12px; display:flex; align-items:center; gap:8px;">
+          <span style="width:8px; height:8px; background:var(--accent-green); border-radius:50%;"></span>
           <span id="updateTimer">Esperando actualización GPS...</span>
         </div>
       </div>
 
       <div id="adminMap"></div>
-      <p id="mapStatus" style="margin:10px 0 0;color:#64748b;font-size:12px;">Abrí la app del conductor y presioná CONECTARSE para publicar su ubicación.</p>
+      <p id="mapStatus" style="margin:10px 0 0;color:var(--text-muted);font-size:12px;">Abrí la app del conductor y presioná CONECTARSE para publicar su ubicación.</p>
     </div>
 
     <!-- TAB 4: HISTORIAL DE VIAJES -->
@@ -1103,19 +1084,19 @@
       </p>
       <form onsubmit="saveFareSettings(event)">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;">
-          <label style="display:block;padding:20px;border:1px solid var(--border-color);border-radius:16px;background:#f8fafc;">
-            <span style="display:block;font-size:12px;font-weight:800;color:#475569;margin-bottom:8px;">TARIFA DÍA</span>
+          <label style="display:block;padding:20px;border:1px solid var(--border-color);border-radius:16px;background:var(--surface);">
+            <span style="display:block;font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:8px;">TARIFA DÍA</span>
             <span style="display:flex;align-items:center;gap:8px;font-size:24px;font-weight:800;color:var(--primary);">
               $ <input id="dayFareInput" type="number" min="1" step="1" required
-                style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:22px;font-weight:800;color:#0f172a;">
+                style="width:100%;padding:10px 12px;border:1px solid var(--border-color);border-radius:10px;font-size:22px;font-weight:800;color:var(--ink);">
             </span>
             <small style="display:block;color:var(--text-muted);margin-top:8px;">06:00 a 21:59</small>
           </label>
-          <label style="display:block;padding:20px;border:1px solid var(--border-color);border-radius:16px;background:#f8fafc;">
-            <span style="display:block;font-size:12px;font-weight:800;color:#475569;margin-bottom:8px;">TARIFA NOCHE</span>
-            <span style="display:flex;align-items:center;gap:8px;font-size:24px;font-weight:800;color:#312e81;">
+          <label style="display:block;padding:20px;border:1px solid var(--border-color);border-radius:16px;background:var(--surface);">
+            <span style="display:block;font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:8px;">TARIFA NOCHE</span>
+            <span style="display:flex;align-items:center;gap:8px;font-size:24px;font-weight:800;color:var(--secondary-pressed);">
               $ <input id="nightFareInput" type="number" min="1" step="1" required
-                style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:22px;font-weight:800;color:#0f172a;">
+                style="width:100%;padding:10px 12px;border:1px solid var(--border-color);border-radius:10px;font-size:22px;font-weight:800;color:var(--ink);">
             </span>
             <small style="display:block;color:var(--text-muted);margin-top:8px;">22:00 a 05:59</small>
           </label>
@@ -1148,7 +1129,7 @@
       <p id="paymentCaseStatus" role="status" style="margin:12px 0;font-size:13px;"></p>
       <div id="paymentCaseActions" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
     </div>
-  </div>
+  </main>
 
   <!-- MODAL LEGAJO PDF Y DOCUMENTACIÓN REAL -->
   <div class="modal-overlay" id="docsModal">
@@ -1163,13 +1144,13 @@
   <!-- MODAL LIGHTBOX VISOR DE IMÁGENES AMPLIADAS (SIN ABOUT:BLANK) -->
   <div class="modal-overlay" id="imageViewerModal" style="z-index:9999;">
     <div class="modal-card"
-      style="width:800px; max-width:95vw; background:#0f172a; color:white; text-align:center; padding:16px;">
+      style="width:800px; max-width:95vw; background:var(--ink); color:white; text-align:center; padding:16px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h4 id="imageViewerTitle" style="color:white; font-size:16px; margin:0;">Documento Ampliado</h4>
         <button class="btn-sm btn-red" onclick="closeImageViewerModal()">✕ Cerrar Visor</button>
       </div>
       <div
-        style="max-height:75vh; overflow:auto; display:flex; justify-content:center; align-items:center; background:#020617; border-radius:12px; padding:10px;">
+        style="max-height:75vh; overflow:auto; display:flex; justify-content:center; align-items:center; background:var(--ink); border-radius:12px; padding:10px;">
         <img id="imageViewerImg" src="" style="max-width:100%; max-height:70vh; object-fit:contain; border-radius:8px;">
       </div>
     </div>
@@ -1341,10 +1322,10 @@
           node.onclick = () => openDriverNotification(item.id, item.driver_id, item.is_read);
           node.innerHTML = `
             <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;">
-              <strong style="font-size:13px;color:#0f172a;">${escapeHtml(item.title)}</strong>
-              <small style="white-space:nowrap;color:#94a3b8;">${escapeHtml(formatNotificationDate(item.created_at))}</small>
+              <strong style="font-size:13px;color:var(--ink);">${escapeHtml(item.title)}</strong>
+              <small style="white-space:nowrap;color:var(--text-muted);">${escapeHtml(formatNotificationDate(item.created_at))}</small>
             </div>
-            <p style="font-size:12px;line-height:1.4;color:#64748b;margin-top:4px;">${escapeHtml(item.message)}</p>`;
+            <p style="font-size:12px;line-height:1.4;color:var(--text-muted);margin-top:4px;">${escapeHtml(item.message)}</p>`;
           list.appendChild(node);
         });
       } catch (error) {
@@ -1447,7 +1428,7 @@
           const risk = cancellations >= 5
             ? '<span class="badge badge-suspended">ALTO</span>'
             : cancellations >= 3
-              ? '<span class="badge" style="background:#fef3c7;color:#92400e;">REVISAR</span>'
+              ? '<span class="badge" style="background:var(--warning-soft);color:var(--warning-text);">REVISAR</span>'
               : '<span class="badge badge-approved">NORMAL</span>';
           const status = suspended
             ? `<span class="badge badge-suspended">SUSPENDIDO</span><br><small>Hasta ${suspendedUntil.toLocaleDateString('es-AR')} · ${escapeHtml(user.account_suspension_reason || '')}</small>`
@@ -1480,12 +1461,12 @@
         disputes.forEach(item => {
           const open = item.status === 'open';
           const status = open
-            ? '<span class="badge" style="background:#fef3c7;color:#92400e;">PENDIENTE</span>'
+            ? '<span class="badge" style="background:var(--warning-soft);color:var(--warning-text);">PENDIENTE</span>'
             : item.status === 'resolved_paid'
               ? '<span class="badge badge-approved">PAGO CONFIRMADO</span>'
-              : '<span class="badge" style="background:#e2e8f0;color:#334155;">DEUDA ANULADA</span>';
+              : '<span class="badge" style="background:var(--border-color);color:var(--ink);">DEUDA ANULADA</span>';
           const actions = open
-            ? `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-sm btn-green" onclick="resolvePaymentDispute('${item.id}','paid')">CONFIRMAR PAGO</button><button class="btn-sm" style="background:#e2e8f0;color:#334155;" onclick="resolvePaymentDispute('${item.id}','waived')">ANULAR DEUDA</button><button class="btn-sm btn-red" onclick="suspendUser('${item.passenger_id}','${encodeURIComponent(item.passenger_name || 'Pasajero')}')">SUSPENDER</button></div>`
+            ? `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-sm btn-green" onclick="resolvePaymentDispute('${item.id}','paid')">CONFIRMAR PAGO</button><button class="btn-sm" style="background:var(--border-color);color:var(--ink);" onclick="resolvePaymentDispute('${item.id}','waived')">ANULAR DEUDA</button><button class="btn-sm btn-red" onclick="suspendUser('${item.passenger_id}','${encodeURIComponent(item.passenger_name || 'Pasajero')}')">SUSPENDER</button></div>`
             : `<small>${escapeHtml(item.resolution_notes || 'Resuelto por soporte')}</small>`;
           const tr = document.createElement('tr');
           tr.innerHTML = `<td>${new Date(item.reported_at).toLocaleString('es-AR')}<br><small>#${escapeHtml(item.trip_id)}</small></td>
@@ -1639,7 +1620,7 @@
         error.style.display = 'block';
       } finally {
         button.disabled = false;
-        button.innerText = 'INGRESAR';
+        button.innerText = 'Ingresar';
       }
     }
 
@@ -2024,7 +2005,7 @@
       }));
 
       let html = `
-        <div style="margin-bottom:16px;font-size:13px;color:var(--text-muted);background:#f8fafc;padding:12px;border-radius:10px;border:1px solid var(--border-color);">
+        <div style="margin-bottom:16px;font-size:13px;color:var(--text-muted);background:var(--surface);padding:12px;border-radius:10px;border:1px solid var(--border-color);">
           <strong>Estado del legajo:</strong>
           <span style="color:${venc.estaVencido ? 'var(--accent-red)' : 'var(--primary)'};font-weight:bold;">${escapeHtml(venc.motivo)} ${venc.fechaStr ? '(' + escapeHtml(venc.fechaStr) + ')' : ''} ${venc.diffDias !== null ? '- Faltan ' + venc.diffDias + ' días' : ''}</span>
         </div>
@@ -2042,7 +2023,7 @@
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px;gap:10px;">
-          <strong style="font-size:13px;color:#0f172a;">Documentos adjuntos</strong>
+          <strong style="font-size:13px;color:var(--ink);">Documentos adjuntos</strong>
           <small style="color:var(--text-muted);">Podés corregir estado y vencimiento.</small>
         </div>
 
@@ -2059,7 +2040,7 @@
 
       docs.forEach(doc => {
         html += `
-          <div style="border:1px solid var(--border-color); padding:12px; border-radius:12px; background:#fafafa;">
+          <div style="border:1px solid var(--border-color); padding:12px; border-radius:12px; background:var(--surface);">
             <strong style="font-size:12px; color:var(--primary); display:block; margin-bottom:8px;">${doc.label}</strong>
         `;
 
@@ -2086,7 +2067,7 @@
 
         html += `<input id="admin-file-${doc.type}" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" hidden
           onchange="uploadAdminDocument('${driver.id}','${doc.type}',this)">
-          <button class="btn-sm" style="background:#e2e8f0;color:#334155;margin-top:7px;" onclick="document.getElementById('admin-file-${doc.type}').click()">
+          <button class="btn-sm" style="background:var(--border-color);color:var(--ink);margin-top:7px;" onclick="document.getElementById('admin-file-${doc.type}').click()">
             ${doc.record ? 'Reemplazar desde panel' : 'Cargar desde panel'}
           </button>`;
 
@@ -2110,7 +2091,7 @@
         const details = [];
         if (missingDocuments.length) details.push(`Faltan archivos: ${missingDocuments.map(type => requiredDocumentLabels[type]).join(', ')}`);
         if (expiredDocuments.length) details.push(`Sin vigencia: ${expiredDocuments.map(type => requiredDocumentLabels[type]).join(', ')}`);
-        html += `<div style="margin-top:14px;padding:12px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412;font-size:12px;line-height:1.45;">
+        html += `<div style="margin-top:14px;padding:12px;border-radius:10px;background:var(--warning-soft);border:1px solid var(--accent);color:var(--primary-pressed);font-size:12px;line-height:1.45;">
           <strong>No se puede habilitar todavía.</strong> ${escapeHtml(details.join('. '))}. Cambiar solamente las fechas generales no reemplaza los archivos obligatorios.
         </div>`;
       }
@@ -2130,7 +2111,7 @@
             </div>
             <div style="display:flex; gap:8px;">
               <button class="btn-sm btn-red" onclick="toggleHabilitacionDriver('${driver.id}', false); closeDocsModal();">SUSPENDER</button>
-              <button class="btn-sm" style="background:#e2e8f0; color:#334155;" onclick="closeDocsModal()">Cerrar</button>
+              <button class="btn-sm" style="background:var(--border-color); color:var(--ink);" onclick="closeDocsModal()">Cerrar</button>
             </div>
           </div>
         </div>
@@ -2401,12 +2382,12 @@
             if (d.latitude && d.longitude) {
               const carIcon = L.divIcon({
                 className: 'taxi-car-badge',
-                html: '<svg class="svg-icon" viewBox="0 0 24 24" style="stroke:white; width:24px; height:24px;"><path d="M19 17h2l.64-2.54a6 6 0 0 0-1.82-5.46M3 17h2"/><circle cx="6.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/><path d="M14 9V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10"/></svg>',
+                html: '<span class="cardon" aria-hidden="true"></span>',
                 iconSize: [44, 44],
                 iconAnchor: [22, 22]
               });
               const marker = L.marker([d.latitude, d.longitude], { icon: carIcon })
-                .bindPopup(`<b style="color:#00327d;">Taxi · ${escapeHtml(d.driver_name || 'Conductor Habilitado')}</b><br>${escapeHtml(d.vehicle_info || 'Móvil')}<br><span style="color:#10b981; font-weight:bold;">DISPONIBLE EN LA QUIACA</span>`);
+                .bindPopup(`<b style="color:var(--secondary);">Taxi · ${escapeHtml(d.driver_name || 'Conductor Habilitado')}</b><br>${escapeHtml(d.vehicle_info || 'Móvil')}<br><span style="color:var(--accent-green); font-weight:bold;">DISPONIBLE EN LA QUIACA</span>`);
               driverMarkersGroup.addLayer(marker);
             }
           });

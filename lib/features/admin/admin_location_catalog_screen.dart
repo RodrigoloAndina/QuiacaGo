@@ -63,6 +63,7 @@ class _AdminLocationCatalogScreenState
           .order('name');
       if (mounted) {
         setState(() => _locations = List<Map<String, dynamic>>.from(data));
+        WidgetsBinding.instance.addPostFrameCallback((_) => _fitCatalog());
       }
     } catch (_) {
       if (mounted) {
@@ -72,6 +73,27 @@ class _AdminLocationCatalogScreenState
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  LatLng? _catalogPoint(Map<String, dynamic> location) {
+    final lat = double.tryParse(location['latitude']?.toString() ?? '');
+    final lng = double.tryParse(location['longitude']?.toString() ?? '');
+    return lat == null || lng == null ? null : LatLng(lat, lng);
+  }
+
+  void _fitCatalog() {
+    if (!mounted) return;
+    final points = _locations.map(_catalogPoint).whereType<LatLng>().toList();
+    if (points.isEmpty) return;
+    if (points.length == 1) {
+      _mapController.move(points.first, 16);
+      return;
+    }
+    _mapController.fitCamera(CameraFit.bounds(
+      bounds: LatLngBounds.fromPoints(points),
+      padding: const EdgeInsets.all(48),
+      maxZoom: 16,
+    ));
   }
 
   void _extract() {
@@ -277,7 +299,7 @@ class _AdminLocationCatalogScreenState
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 6),
             const Text(
-                'El pin muestra el destino seleccionado. También podés tocar el mapa para ajustar las coordenadas.'),
+                'Los pines azules son destinos guardados. El pin rojo es el punto nuevo; también podés tocar el mapa para ajustarlo.'),
             const SizedBox(height: 8),
             SizedBox(
               height: 320,
@@ -295,6 +317,29 @@ class _AdminLocationCatalogScreenState
                     TileLayer(
                       urlTemplate: MapTileService.urlTemplate,
                       userAgentPackageName: 'com.quiacago.admin',
+                    ),
+                    MarkerLayer(
+                      markers: _locations
+                          .map((location) {
+                            final point = _catalogPoint(location);
+                            if (point == null) return null;
+                            final enabled = location['enabled'] == true;
+                            return Marker(
+                              point: point,
+                              width: 44,
+                              height: 44,
+                              alignment: Alignment.topCenter,
+                              child: Tooltip(
+                                message:
+                                    location['name']?.toString() ?? 'Destino',
+                                child: Icon(Icons.location_pin,
+                                    size: 44,
+                                    color: enabled ? Colors.blue : Colors.grey),
+                              ),
+                            );
+                          })
+                          .whereType<Marker>()
+                          .toList(),
                     ),
                     if (_selectedPoint != null)
                       MarkerLayer(markers: [

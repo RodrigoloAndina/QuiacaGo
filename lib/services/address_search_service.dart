@@ -9,6 +9,7 @@ class PlaceSuggestion {
     required this.address,
     this.selectedStreetAddress,
     this.point,
+    this.searchText,
   });
 
   factory PlaceSuggestion.fromJson(Map<String, dynamic> json) {
@@ -26,6 +27,7 @@ class PlaceSuggestion {
   final String address;
   final String? selectedStreetAddress;
   final LatLng? point;
+  final String? searchText;
 
   String get completion =>
       selectedStreetAddress?.split(',').first.trim() ?? name;
@@ -44,35 +46,59 @@ class AddressSearchService {
       <String, _TimedValue<({LatLng point, String? address})>>{};
   static final _reverseCache = <String, _TimedValue<String?>>{};
   static _TimedValue<List<PlaceSuggestion>>? _localCatalog;
+  static String? _localCatalogUserId;
 
   static String _normalized(String value) =>
       value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
 
   static Future<List<PlaceSuggestion>> localSuggestions(String query) async {
+    final client = SupabaseService().client;
+    final user = client.auth.currentUser;
+    if (user == null) return const [];
     var catalog = _localCatalog;
-    if (catalog == null ||
+    if (_localCatalogUserId != user.id ||
+        catalog == null ||
         DateTime.now().difference(catalog.createdAt) > catalog.ttl) {
-      final client = SupabaseService().client;
-      final user = client.auth.currentUser;
-      if (user == null) return const [];
+      if (_localCatalogUserId != user.id) {
+        catalog = null;
+        _localCatalog = null;
+        _localCatalogUserId = user.id;
+      }
       try {
-        final responses = await Future.wait([
-          client
+        List<dynamic> publicRows = const [];
+        List<dynamic> savedRows = const [];
+        List<dynamic> tripRows = const [];
+        try {
+          publicRows = await client
+              .from('public_location_catalog')
+              .select(
+                  'id,name,address,aliases,category,latitude,longitude,priority')
+              .eq('enabled', true)
+              .order('priority', ascending: false)
+              .limit(500);
+        } catch (_) {
+          // El catálogo se activa al aplicar la migración de producción.
+        }
+        try {
+          savedRows = await client
               .from('passenger_saved_places')
               .select('id,label,address,latitude,longitude')
               .order('created_at', ascending: false)
-              .limit(50),
-          client
+              .limit(50);
+        } catch (_) {}
+        try {
+          tripRows = await client
               .from('trips')
               .select(
                   'pickup_address,pickup_lat,pickup_lng,destination_address,destination_lat,destination_lng')
               .eq('passenger_id', user.id)
               .order('created_at', ascending: false)
-              .limit(50),
-        ]);
+              .limit(50);
+        } catch (_) {}
         final results = <PlaceSuggestion>[];
         final seen = <String>{};
-        void add(String id, String name, String address, num? lat, num? lng) {
+        void add(String id, String name, String address, num? lat, num? lng,
+            {String? searchText}) {
           if (lat == null || lng == null || address.trim().length < 3) return;
           final key =
               '${_normalized(address)}|${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}';
@@ -82,10 +108,22 @@ class AddressSearchService {
             name: name,
             address: address,
             point: LatLng(lat.toDouble(), lng.toDouble()),
+            searchText: searchText,
           ));
         }
 
-        for (final raw in responses[0] as List) {
+        for (final raw in publicRows) {
+          final row = Map<String, dynamic>.from(raw as Map);
+          final aliases = (row['aliases'] as List?)?.join(' ') ?? '';
+          add(
+              'public:${row['id']}',
+              row['name']?.toString() ?? 'Punto público',
+              row['address']?.toString() ?? '',
+              row['latitude'] as num?,
+              row['longitude'] as num?,
+              searchText: '${row['category'] ?? ''} $aliases');
+        }
+        for (final raw in savedRows) {
           final row = Map<String, dynamic>.from(raw as Map);
           add(
               'saved:${row['id']}',
@@ -95,7 +133,7 @@ class AddressSearchService {
               row['longitude'] as num?);
         }
         var index = 0;
-        for (final raw in responses[1] as List) {
+        for (final raw in tripRows) {
           final row = Map<String, dynamic>.from(raw as Map);
           add(
               'recent:p:${index++}',
@@ -119,7 +157,8 @@ class AddressSearchService {
     final words = _normalized(query).split(' ');
     return catalog.value
         .where((place) {
-          final candidate = _normalized('${place.name} ${place.address}');
+          final candidate = _normalized(
+              '${place.name} ${place.address} ${place.searchText ?? ''}');
           return words.every(candidate.contains);
         })
         .take(6)

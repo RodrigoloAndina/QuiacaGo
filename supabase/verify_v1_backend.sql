@@ -126,3 +126,7 @@ from (values ('get_my_trip_codes(text)'), ('available_driver_count()'),
  ('request_my_account_deletion()'), ('account_deletion_objects(uuid)'),
  ('finish_account_data_deletion(uuid)'), ('get_my_legal_acceptance()'),
  ('accept_legal_documents(text)')) checks(signature);
+
+select 'public_location_catalog' as componente,
+ case when to_regclass('public.public_location_catalog') is not null
+      then 'OK' else 'FALTA' end as estado;

@@ -25,6 +25,12 @@ orden:
 19. `profile_trust_history.sql`
 20. `trip_driver_profile.sql`
 21. `driver_location_realtime.sql`
+22. `public_location_catalog.sql`
+
+`public_location_catalog.sql` crea el catálogo compartido que la app consulta
+antes de Google Places. Cargar únicamente puntos públicos con coordenadas
+verificadas; los favoritos e historiales privados nunca deben copiarse a esta
+tabla.
 
 Además del SQL, desplegar `functions/delete-account` siguiendo su README.
 Los controles SQL no comprueban que una Edge Function esté desplegada.

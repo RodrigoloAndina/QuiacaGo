@@ -166,15 +166,15 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
       return;
     }
     setState(() => _finishing = true);
-    final ok = await TripService.solicitarCodigoFinalizacion(trip.id);
+    final ok = await TripService.finalizarRecorridoParaCobro(trip.id);
     if (!mounted) return;
     setState(() => _finishing = false);
     if (ok) {
-      CurrentTripSession().setTrip(trip.copyWithStatus('awaiting_finish_code'));
+      CurrentTripSession().setTrip(trip.copyWithStatus('payment_pending'));
       context.go('/finalizacion-viaje');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('No se pudo solicitar el código final.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No se pudo pasar el viaje a cobro.')));
     }
   }
 

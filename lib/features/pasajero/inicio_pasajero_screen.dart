@@ -35,7 +35,6 @@ enum EstadoPasajero {
   taxiEnCamino,
   taxiLlego,
   enViaje,
-  codigoFinalizacion,
   pagoPendiente,
   pagoReclamado,
   viajeFinalizado,
@@ -201,7 +200,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         'accepted' => EstadoPasajero.taxiEnCamino,
         'arrived' => EstadoPasajero.taxiLlego,
         'in_progress' => EstadoPasajero.enViaje,
-        'awaiting_finish_code' => EstadoPasajero.codigoFinalizacion,
+        'awaiting_finish_code' => EstadoPasajero.pagoPendiente,
         'payment_pending' => EstadoPasajero.pagoPendiente,
         _ => EstadoPasajero.buscandoTaxi,
       };
@@ -708,7 +707,7 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
         setState(() => _estado = EstadoPasajero.enViaje);
         break;
       case 'awaiting_finish_code':
-        setState(() => _estado = EstadoPasajero.codigoFinalizacion);
+        setState(() => _estado = EstadoPasajero.pagoPendiente);
         break;
       case 'payment_pending':
         setState(() => _estado = EstadoPasajero.pagoPendiente);
@@ -1816,46 +1815,6 @@ class _InicioPasajeroScreenState extends State<InicioPasajeroScreen>
               ]),
             ],
           ),
-        );
-
-      case EstadoPasajero.codigoFinalizacion:
-        return Container(
-          padding: const EdgeInsets.all(22),
-          decoration: const BoxDecoration(
-              color: BrandColors.card,
-              borderRadius:
-                  BorderRadius.vertical(top: Radius.circular(BrandRadius.xl)),
-              boxShadow: [BrandShadow.card]),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(LucideIcons.flag, color: AppColors.primary, size: 46),
-            const SizedBox(height: 10),
-            const Text('Llegaste a destino',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            const Text(
-                'Decile este segundo código al conductor para cerrar el viaje.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.textSecondary)),
-            const SizedBox(height: 14),
-            Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-                decoration: BoxDecoration(
-                    color: AppColors.codeBoxBackground,
-                    borderRadius: BorderRadius.circular(16)),
-                child: Text(_viajeActual?.finishCode ?? '----',
-                    style: const TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w700,
-                        color: BrandColors.primaryPressed,
-                        letterSpacing: 8))),
-            const SizedBox(height: 8),
-            const Text('Código de un solo uso',
-                style: TextStyle(fontSize: 12, color: AppColors.outline)),
-            if (_viajeActual?.finishCode == '----')
-              TextButton(
-                  onPressed: _refreshTripCodes,
-                  child: const Text('REINTENTAR CARGA DEL CÓDIGO')),
-          ]),
         );
 
       case EstadoPasajero.pagoPendiente:

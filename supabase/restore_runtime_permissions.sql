@@ -14,6 +14,7 @@ begin
     where n.nspname='public' and p.proname=any(array[
       'create_trip','get_driver_trip_offer','accept_trip','decline_trip_offer',
       'mark_arrived','verify_start_code','request_finish_code','verify_finish_code',
+      'finish_trip_for_payment',
       'acknowledge_cash_payment','confirm_cash_payment','cancel_trip','rate_trip',
       'get_my_trip_codes','available_driver_count','refresh_driver_compliance',
       'get_my_legal_acceptance','accept_legal_documents','get_public_support_config',

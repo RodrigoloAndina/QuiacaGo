@@ -378,25 +378,11 @@ class TripService {
     }
   }
 
-  static Future<bool> solicitarCodigoFinalizacion(String tripId) async {
+  static Future<bool> finalizarRecorridoParaCobro(String tripId) async {
     if (!await OfflineSyncService().checkNow()) return false;
     try {
       return await _supabase
-              .rpc('request_finish_code', params: {'p_trip_id': tripId}) ==
-          true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  static Future<bool> validarCodigoFinalizacion(
-      String tripId, String code) async {
-    if (!await OfflineSyncService().checkNow()) return false;
-    try {
-      return await _supabase.rpc('verify_finish_code', params: {
-            'p_trip_id': tripId,
-            'p_code': code,
-          }) ==
+              .rpc('finish_trip_for_payment', params: {'p_trip_id': tripId}) ==
           true;
     } catch (_) {
       return false;

@@ -17,7 +17,6 @@ import '../../core/widgets/map_bottom_panel.dart';
 import '../../core/widgets/google_pilot_map.dart';
 import '../../services/supabase_service.dart';
 import '../../services/map_tile_service.dart';
-import 'cancellation_dialog.dart';
 
 class TaxiAsignadoScreen extends StatefulWidget {
   const TaxiAsignadoScreen({super.key});
@@ -34,7 +33,6 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
   StreamSubscription<LatLng>? _locationSub;
   StreamSubscription<TripModel>? _tripSub;
   bool _markingArrival = false;
-  bool _cancellingTrip = false;
   bool _refreshingNavigation = false;
   LatLng? _routeDestination;
   List<LatLng>? _googleRouteFallback;
@@ -85,7 +83,6 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
     _tripSub = TripService.escucharViaje(trip.id).listen((updated) {
       if (!mounted) return;
       if (updated.status == 'cancelled' || updated.status == 'requested') {
-        if (_cancellingTrip) return;
         CurrentTripSession().clear();
         context.go('/home');
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -379,36 +376,6 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content:
               Text('No se pudo notificar la llegada. Revisá la conexión.')));
-    }
-  }
-
-  Future<void> _cancelarYReasignar() async {
-    final trip = CurrentTripSession().currentTrip;
-    if (trip == null || _cancellingTrip) return;
-    final choice = await showTripCancellationDialog(context, isDriver: true);
-    if (choice == null || !mounted) return;
-    setState(() => _cancellingTrip = true);
-    final result = await TripService.cancelarViaje(
-      tripId: trip.id,
-      reasonCode: choice.code,
-      reasonDetail: choice.detail,
-    );
-    if (!mounted) return;
-    setState(() => _cancellingTrip = false);
-    if (result == null || !result.success) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(TripService.lastCancellationError ??
-            'No se pudo cancelar el viaje.'),
-      ));
-      return;
-    }
-    await _tripSub?.cancel();
-    CurrentTripSession().clear();
-    if (mounted) {
-      context.go('/home');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(result.message)),
-      );
     }
   }
 
@@ -778,16 +745,6 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: _cancellingTrip ? null : _cancelarYReasignar,
-                      icon: const Icon(LucideIcons.xCircle),
-                      label: Text(_cancellingTrip
-                          ? 'Cancelando...'
-                          : 'No puedo realizar este viaje'),
-                      style: TextButton.styleFrom(
-                          foregroundColor: BrandColors.danger),
                     ),
                   ],
                 ),

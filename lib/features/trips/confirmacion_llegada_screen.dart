@@ -14,7 +14,6 @@ import '../../services/map_tile_service.dart';
 import '../../services/current_trip_session.dart';
 import '../../services/location_service.dart';
 import '../../services/trip_service.dart';
-import 'cancellation_dialog.dart';
 
 class ConfirmacionLlegadaScreen extends StatefulWidget {
   const ConfirmacionLlegadaScreen({super.key});
@@ -27,31 +26,12 @@ class ConfirmacionLlegadaScreen extends StatefulWidget {
 class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
   LatLng _lugarEncuentro = const LatLng(0, 0);
   StreamSubscription<TripModel>? _tripSub;
-  Timer? _waitTimer;
-  Duration _remainingNoShow = const Duration(minutes: 5);
-  bool _cancellingTrip = false;
 
   @override
   void initState() {
     super.initState();
     _cargarUbicacionReal();
     _escucharViaje();
-    _iniciarEspera();
-  }
-
-  void _iniciarEspera() {
-    final arrivedAt =
-        CurrentTripSession().currentTrip?.arrivedAt ?? DateTime.now().toUtc();
-    void update() {
-      final elapsed = DateTime.now().toUtc().difference(arrivedAt);
-      final remaining = const Duration(minutes: 5) - elapsed;
-      if (!mounted) return;
-      setState(() =>
-          _remainingNoShow = remaining.isNegative ? Duration.zero : remaining);
-    }
-
-    update();
-    _waitTimer = Timer.periodic(const Duration(seconds: 1), (_) => update());
   }
 
   void _escucharViaje() {
@@ -60,7 +40,6 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
     _tripSub = TripService.escucharViaje(trip.id).listen((updated) {
       if (!mounted) return;
       if (updated.status == 'cancelled' || updated.status == 'requested') {
-        if (_cancellingTrip) return;
         CurrentTripSession().clear();
         context.go('/home');
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -75,7 +54,6 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
   @override
   void dispose() {
     _tripSub?.cancel();
-    _waitTimer?.cancel();
     super.dispose();
   }
 
@@ -128,39 +106,6 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
     });
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  Future<void> _cancelarYReasignar() async {
-    final trip = CurrentTripSession().currentTrip;
-    if (trip == null || _cancellingTrip) return;
-    final choice = await showTripCancellationDialog(
-      context,
-      isDriver: true,
-      allowPassengerNoShow: _remainingNoShow == Duration.zero,
-    );
-    if (choice == null || !mounted) return;
-    setState(() => _cancellingTrip = true);
-    final result = await TripService.cancelarViaje(
-      tripId: trip.id,
-      reasonCode: choice.code,
-      reasonDetail: choice.detail,
-    );
-    if (!mounted) return;
-    setState(() => _cancellingTrip = false);
-    if (result == null || !result.success) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(TripService.lastCancellationError ??
-            'No se pudo cancelar el viaje.'),
-      ));
-      return;
-    }
-    await _tripSub?.cancel();
-    CurrentTripSession().clear();
-    if (mounted) {
-      context.go('/home');
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(result.message)));
     }
   }
 
@@ -353,18 +298,6 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                           ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: _cancellingTrip ? null : _cancelarYReasignar,
-                      icon: const Icon(LucideIcons.xCircle),
-                      label: Text(_cancellingTrip
-                          ? 'Cancelando...'
-                          : _remainingNoShow == Duration.zero
-                              ? 'Cancelar / pasajero ausente'
-                              : 'CANCELAR O REASIGNAR · AUSENTE EN ${_remainingNoShow.inMinutes}:${(_remainingNoShow.inSeconds % 60).toString().padLeft(2, '0')}'),
-                      style: TextButton.styleFrom(
-                          foregroundColor: AppColors.statusCancelled),
                     ),
                   ],
                 ),

@@ -6,7 +6,6 @@ import '../../core/theme/app_colors.dart';
 import '../../services/current_trip_session.dart';
 import '../../services/tariff_service.dart';
 import '../../services/trip_service.dart';
-import '../../services/offline_sync_service.dart';
 
 class FinalizacionViajeScreen extends StatefulWidget {
   const FinalizacionViajeScreen({super.key});
@@ -16,10 +15,7 @@ class FinalizacionViajeScreen extends StatefulWidget {
 }
 
 class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
-  final _code = TextEditingController();
   StreamSubscription<TripModel>? _subscription;
-  bool _validating = false;
-  bool _waitingPayment = false;
   bool _reportingUnpaid = false;
   bool _confirmingCash = false;
   String? _error;
@@ -29,7 +25,6 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
     super.initState();
     final trip = CurrentTripSession().currentTrip;
     if (trip != null) {
-      _waitingPayment = trip.status == 'payment_pending';
       _subscription = TripService.escucharViaje(trip.id).listen((updated) {
         if (!mounted) return;
         CurrentTripSession().setTrip(updated);
@@ -45,36 +40,6 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
         }
       });
     }
-  }
-
-  Future<void> _validate() async {
-    final trip = CurrentTripSession().currentTrip;
-    if (trip == null || _code.text.length != 4) {
-      setState(() => _error = 'Ingresá los cuatro dígitos del pasajero.');
-      return;
-    }
-    if (!await OfflineSyncService().checkNow()) {
-      if (mounted) {
-        setState(() => _error =
-            'Sin conexión. El código no fue consumido; reintentá cuando vuelva internet.');
-      }
-      return;
-    }
-    setState(() {
-      _validating = true;
-      _error = null;
-    });
-    final ok = await TripService.validarCodigoFinalizacion(trip.id, _code.text);
-    if (!mounted) return;
-    setState(() {
-      _validating = false;
-      _waitingPayment = ok;
-    });
-    if (ok) {
-      CurrentTripSession().setTrip(trip.copyWithStatus('payment_pending'));
-    }
-    if (!ok)
-      setState(() => _error = 'Código incorrecto, vencido o ya utilizado.');
   }
 
   Future<void> _reportUnpaid() async {
@@ -203,7 +168,6 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
   @override
   void dispose() {
     _subscription?.cancel();
-    _code.dispose();
     super.dispose();
   }
 
@@ -211,15 +175,13 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
   Widget build(BuildContext context) {
     final trip = CurrentTripSession().currentTrip;
     return Scaffold(
-      appBar: AppBar(
-          title: const Text('Finalizar viaje'),
-          actions: [
-            IconButton(
-              tooltip: 'Ayuda y emergencia',
-              onPressed: () => context.push('/soporte'),
-              icon: const Icon(LucideIcons.headphones),
-            ),
-          ]),
+      appBar: AppBar(title: const Text('Finalizar viaje'), actions: [
+        IconButton(
+          tooltip: 'Ayuda y emergencia',
+          onPressed: () => context.push('/soporte'),
+          icon: const Icon(LucideIcons.headphones),
+        ),
+      ]),
       body: Center(
           child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
@@ -229,86 +191,52 @@ class _FinalizacionViajeScreenState extends State<FinalizacionViajeScreen> {
                 child: Padding(
               padding: const EdgeInsets.all(28),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(_waitingPayment ? LucideIcons.banknote : LucideIcons.pin,
+                const Icon(LucideIcons.banknote,
                     size: 64, color: AppColors.primary),
                 const SizedBox(height: 16),
-                Text(
-                    _waitingPayment
-                        ? 'Esperando confirmación del pago'
-                        : 'Código de finalización',
+                const Text('Esperando confirmación del pago',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                        fontSize: 24, fontWeight: FontWeight.bold)),
+                    style:
+                        TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
                 Text(
-                    _waitingPayment
-                        ? 'Cobrá ${TariffService.formatearMonto(trip?.fareAmount ?? 0)} en efectivo y confirmá cuando lo recibas.'
-                        : 'Pedile al pasajero el segundo código. Es diferente al código de inicio y funciona una sola vez.',
+                    'Cobrá ${TariffService.formatearMonto(trip?.fareAmount ?? 0)} en efectivo y confirmá cuando lo recibas.',
                     textAlign: TextAlign.center),
-                if (!_waitingPayment) ...[
-                  const SizedBox(height: 24),
-                  TextField(
-                      controller: _code,
-                      keyboardType: TextInputType.number,
-                      maxLength: 4,
+                const SizedBox(height: 24),
+                FilledButton(
+                    onPressed: _confirmingCash || _reportingUnpaid
+                        ? null
+                        : _confirmCash,
+                    child: Text(_confirmingCash
+                        ? 'CONFIRMANDO…'
+                        : 'RECIBÍ EL EFECTIVO')),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: _reportingUnpaid || _confirmingCash
+                        ? null
+                        : _reportUnpaid,
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.statusCancelled),
+                    icon: _reportingUnpaid
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(LucideIcons.alertTriangle),
+                    label: Text(_reportingUnpaid
+                        ? 'Registrando...'
+                        : 'NO RECIBÍ EL PAGO'),
+                  ),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 10),
+                  Text(_error!,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                          fontSize: 32,
-                          letterSpacing: 12,
-                          fontWeight: FontWeight.bold),
-                      decoration: const InputDecoration(
-                          labelText: 'Código de 4 dígitos',
-                          border: OutlineInputBorder())),
-                  if (_error != null)
-                    Text(_error!,
-                        style: const TextStyle(
-                            color: BrandColors.danger,
-                            fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _validating ? null : _validate,
-                        child: Text(
-                            _validating ? 'VALIDANDO…' : 'Validar y cobrar'),
-                      )),
-                ] else ...[
-                  const SizedBox(height: 24),
-                  FilledButton(
-                      onPressed: _confirmingCash || _reportingUnpaid
-                          ? null
-                          : _confirmCash,
-                      child: Text(_confirmingCash
-                          ? 'CONFIRMANDO…'
-                          : 'RECIBÍ EL EFECTIVO')),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: _reportingUnpaid || _confirmingCash
-                          ? null
-                          : _reportUnpaid,
-                      style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.statusCancelled),
-                      icon: _reportingUnpaid
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(LucideIcons.alertTriangle),
-                      label: Text(_reportingUnpaid
-                          ? 'Registrando...'
-                          : 'NO RECIBÍ EL PAGO'),
-                    ),
-                  ),
-                  if (_error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(_error!,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                            color: AppColors.statusCancelled,
-                            fontWeight: FontWeight.w700)),
-                  ],
+                          color: AppColors.statusCancelled,
+                          fontWeight: FontWeight.w700)),
                 ],
               ]),
             ))),

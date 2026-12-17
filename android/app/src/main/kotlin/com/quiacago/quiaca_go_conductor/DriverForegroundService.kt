@@ -38,6 +38,9 @@ class DriverForegroundService : Service(), LocationListener {
         private const val CONNECTION_NOTIFICATION_ID = 4201
         private const val OFFER_NOTIFICATION_ID = 4202
         private const val MESSAGE_NOTIFICATION_ID = 4203
+        private const val LOCATION_HEARTBEAT_SECONDS = 60L
+        private const val OFFER_FALLBACK_SECONDS = 120L
+        private const val ADMIN_MESSAGE_SECONDS = 300L
         @Volatile
         var isActive = false
             private set
@@ -81,7 +84,26 @@ class DriverForegroundService : Service(), LocationListener {
         startLocationUpdates()
         if (!scheduled) {
             scheduled = true
-            executor.scheduleWithFixedDelay({ tick() }, 0, 5, TimeUnit.SECONDS)
+            // Flutter mantiene Realtime mientras la app está visible. En segundo
+            // plano estos son respaldos espaciados, no el mecanismo principal.
+            executor.scheduleWithFixedDelay(
+                { runInBackground { latestLocation?.let(::publishLocation) } },
+                0,
+                LOCATION_HEARTBEAT_SECONDS,
+                TimeUnit.SECONDS
+            )
+            executor.scheduleWithFixedDelay(
+                { runInBackground(::pollOffer) },
+                0,
+                OFFER_FALLBACK_SECONDS,
+                TimeUnit.SECONDS
+            )
+            executor.scheduleWithFixedDelay(
+                { runInBackground(::pollAdminMessage) },
+                0,
+                ADMIN_MESSAGE_SECONDS,
+                TimeUnit.SECONDS
+            )
         }
         return START_STICKY
     }
@@ -152,12 +174,10 @@ class DriverForegroundService : Service(), LocationListener {
 
     override fun onProviderDisabled(provider: String) {}
 
-    private fun tick() {
+    private fun runInBackground(action: () -> Unit) {
         if (appInForeground) return
         if (supabaseUrl.isBlank() || anonKey.isBlank() || accessToken.isBlank() || driverId.isBlank()) return
-        latestLocation?.let { publishLocation(it) }
-        pollOffer()
-        pollAdminMessage()
+        action()
     }
 
     private fun publishLocation(location: Location) {

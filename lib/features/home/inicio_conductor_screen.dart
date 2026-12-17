@@ -285,7 +285,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
       onError: (_) {},
     );
     _pollingTripsTimer = Timer.periodic(
-        const Duration(seconds: 45), (_) => unawaited(_buscarOferta()));
+        const Duration(minutes: 2), (_) => unawaited(_buscarOferta()));
   }
 
   Future<void> _buscarOferta() async {

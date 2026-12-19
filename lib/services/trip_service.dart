@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'address_search_service.dart';
 import 'supabase_service.dart';
 import 'offline_sync_service.dart';
 
@@ -72,7 +73,8 @@ class TripModel {
           value('passenger_name', const ['pasajero_nombre', 'nombre_pasajero']),
       passengerPhone: value(
           'passenger_phone', const ['pasajero_telefono', 'telefono_pasajero']),
-      pickupAddress: value('pickup_address', const ['origen']),
+      pickupAddress: AddressSearchService.pickupLabel(
+          value('pickup_address', const ['origen'])),
       pickupLat: number('pickup_lat', const ['origen_lat']),
       pickupLng: number('pickup_lng', const ['origen_lng']),
       destinationAddress: value('destination_address', const ['destino']),
@@ -200,7 +202,7 @@ class TripService {
           'Se requiere una sesión de pasajero para solicitar un viaje.');
     }
     if (pickupAddress.trim().isEmpty || destinationAddress.trim().isEmpty) {
-      throw ArgumentError('La recogida y el destino son obligatorios.');
+      throw ArgumentError('El inicio de viaje y el destino son obligatorios.');
     }
     if (fareAmount <= 0) {
       throw ArgumentError('La tarifa debe ser mayor que cero.');
@@ -452,8 +454,7 @@ class TripService {
     }
   }
 
-  /// Compatibilidad con integraciones antiguas. La finalización directa está
-  /// prohibida: primero se valida el código de llegada y luego el cobro.
+  /// Compatibilidad con integraciones antiguas. El cierre requiere confirmar el cobro.
   static Future<bool> finalizarViaje(String tripId) async {
     return false;
   }
@@ -524,15 +525,13 @@ class TripService {
     row['finish_code'] = '----';
     if (userId != null &&
         passengerId == userId &&
-        !['completed', 'cancelled'].contains(trip.status)) {
+        ['requested', 'accepted', 'arrived'].contains(trip.status)) {
       try {
         final codes = await _supabase
             .rpc('get_my_trip_codes', params: {'p_trip_id': trip.id});
         if (_supabase.auth.currentUser?.id == userId && codes is Map) {
-          for (final key in ['pin_code', 'finish_code']) {
-            final value = codes[key]?.toString() ?? '';
-            if (RegExp(r'^\d{4}$').hasMatch(value)) row[key] = value;
-          }
+          final value = codes['pin_code']?.toString() ?? '';
+          if (RegExp(r'^\d{4}$').hasMatch(value)) row['pin_code'] = value;
         }
       } catch (_) {
         // El estado del viaje sigue disponible; una actualización reintenta.

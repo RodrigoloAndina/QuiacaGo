@@ -170,8 +170,8 @@ class PassengerTripForegroundService : Service() {
             "accepted" -> Pair("Taxi asignado", "${trip.optString("driver_name")} va hacia vos")
             "arrived" -> Pair("Tu taxi llegó", "El conductor está en el punto de encuentro")
             "in_progress" -> Pair("Viaje iniciado", "Tu viaje está en curso")
-            "awaiting_finish_code" -> Pair("Código de finalización", "Mostrale el código al conductor")
-            "payment_pending" -> Pair("Confirmá el pago", "Confirmá en la app cuando entregues el efectivo")
+            "awaiting_finish_code", "payment_pending" ->
+                Pair("Confirmá el pago", "Confirmá en la app cuando entregues el efectivo")
             "completed" -> if (trip.optString("payment_status") == "disputed")
                 Pair("Pago informado como pendiente", "Soporte revisará el caso. Abrí la app para ver el detalle")
             else Pair("Viaje finalizado", "Gracias por viajar con QuiacaGo")
@@ -179,8 +179,8 @@ class PassengerTripForegroundService : Service() {
             else -> Pair("Actualización del viaje", "Abrí QuiacaGo para ver el estado")
         }
         val notification = NotificationCompat.Builder(this, EVENT_CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setSmallIcon(R.mipmap.ic_launcher)
+            .withReadableTripText(this, title, text)
             .setContentIntent(pendingIntent()).setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setSound(alertSoundUri())

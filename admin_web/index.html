@@ -670,6 +670,9 @@
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
   </style>
+  <link rel="stylesheet" href="/admin/panel.css">
+  <script src="/admin/admin-core.js"></script>
+  <script src="/admin/drivers.js"></script>
 </head>
 
 <body>
@@ -692,7 +695,7 @@
     </form>
   </div>
 
-  <aside class="sidebar">
+  <aside class="sidebar" inert>
     <div class="user-profile-header brand-lockup">
       <div class="brand-mark" aria-hidden="true"><span class="cardon"></span></div>
       <div>
@@ -725,7 +728,7 @@
         <circle cx="8.5" cy="7" r="4" />
         <path d="M20 8v6M23 11h-6" />
       </svg>
-      <span>Usuarios e incidencias</span>
+      <span>Personas y soporte</span>
     </button>
     <button type="button" class="nav-item" onclick="switchTab('tab-mapa', this)">
       <svg class="svg-icon" viewBox="0 0 24 24">
@@ -754,13 +757,13 @@
   </aside>
 
   <!-- Main Desktop Content Area -->
-  <main class="main-content">
+  <main class="main-content" inert>
 
     <!-- Top Bar Title & Actions -->
     <div class="header-bar">
       <div>
         <h1 class="page-title" id="mainHeaderTitle">Resumen de operaciones</h1>
-        <p class="page-subtitle" id="mainHeaderSubtitle">Visión general del estado actual del sistema en La Quiaca.</p>
+        <p class="page-subtitle" id="mainHeaderSubtitle">Seguimiento de viajes y habilitaciones</p>
       </div>
       <div style="display:flex; gap:10px;">
         <div class="notification-wrap">
@@ -792,15 +795,7 @@
             <line x1="8" y1="2" x2="8" y2="6" />
             <line x1="3" y1="10" x2="21" y2="10" />
           </svg>
-          <span>Hoy</span>
-        </button>
-        <button class="action-btn action-btn-primary" type="button" onclick="exportDriversCsv()">
-          <svg class="svg-icon" viewBox="0 0 24 24">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          <span>Exportar</span>
+          <span>Actualizar</span>
         </button>
         <button class="action-btn" type="button" onclick="logoutAdmin()" title="Cerrar sesión administrativa">
           <svg class="svg-icon" viewBox="0 0 24 24">
@@ -813,11 +808,13 @@
       </div>
     </div>
 
+    <section id="dailyOverview">
+      <div class="overview-heading"><h2>Hoy en La Quiaca</h2><span id="operationsStatus" role="status">Consultando actividad…</span></div>
     <!-- Metrics Row (DATOS 100% REALES EN TIEMPO REAL DESDE SUPABASE) -->
     <div class="metrics-row">
       <div class="metric-card">
         <div class="metric-header">
-          <span>Viajes del Día</span>
+          <span>Viajes del día</span>
           <svg class="svg-icon" viewBox="0 0 24 24" style="stroke:var(--primary);">
             <circle cx="12" cy="12" r="10" />
             <polyline points="12 6 12 12 16 14" />
@@ -829,19 +826,19 @@
 
       <div class="metric-card">
         <div class="metric-header">
-          <span>Pasajeros Registrados</span>
+          <span>Pasajeros</span>
           <svg class="svg-icon" viewBox="0 0 24 24" style="stroke:var(--accent-orange);">
             <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
             <circle cx="9" cy="7" r="4" />
           </svg>
         </div>
         <div class="metric-num" id="metricUsuarios">0</div>
-        <div class="metric-sub" id="metricSubUsuarios" style="color:var(--text-muted);">Usuarios en la app</div>
+        <div class="metric-sub" id="metricSubUsuarios" style="color:var(--text-muted);">Cuentas registradas</div>
       </div>
 
       <div class="metric-card">
         <div class="metric-header">
-          <span>Conductores Habilitados</span>
+          <span>Habilitados</span>
           <svg class="svg-icon" viewBox="0 0 24 24" style="stroke:var(--primary);">
             <path d="M19 17h2l.64-2.54a6 6 0 0 0-1.82-5.46M3 17h2" />
             <circle cx="6.5" cy="17.5" r="2.5" />
@@ -854,29 +851,35 @@
 
       <div class="metric-card">
         <div class="metric-header">
-          <span>Viajes en Curso</span>
+          <span>En curso</span>
           <svg class="svg-icon" viewBox="0 0 24 24" style="stroke:var(--secondary);">
             <polyline points="13 17 18 12 13 7" />
             <polyline points="6 17 11 12 6 7" />
           </svg>
         </div>
         <div class="metric-num" id="metricViajesEnCurso">0</div>
-        <div class="metric-sub" style="color:var(--secondary);">Servicios aceptados o iniciados</div>
+        <div class="metric-sub" style="color:var(--secondary);">Servicios abiertos</div>
       </div>
 
       <div class="metric-card">
         <div class="metric-header">
-          <span>Viajes Cancelados</span>
+          <span>Cancelados</span>
           <svg class="svg-icon" viewBox="0 0 24 24" style="stroke:var(--accent-red);">
             <circle cx="12" cy="12" r="10" />
             <line x1="15" y1="9" x2="9" y2="15" />
           </svg>
         </div>
         <div class="metric-num" id="metricViajesCancelados">0</div>
-        <div class="metric-sub" style="color:var(--text-muted);">Cancelados hoy, hora argentina</div>
+        <div class="metric-sub" style="color:var(--text-muted);">Cancelaciones de hoy</div>
       </div>
     </div>
 
+      <div class="worklist">
+        <button onclick="showDrivers('pending')"><strong data-count="pending">—</strong>Legajos en revisión</button>
+        <button onclick="showDrivers('soon')"><strong data-count="soon">—</strong>Vencen dentro de 7 días</button>
+        <button onclick="showDrivers('expired')"><strong data-count="expired">—</strong>Legajos vencidos</button>
+      </div>
+    </section>
     <!-- MAIN BODY SECTIONS -->
 
     <!-- TAB 1: DASHBOARD OVERVIEW -->
@@ -885,7 +888,7 @@
       <!-- Enriched Demanda por Hora Chart REAL -->
       <div class="card-box">
         <div class="card-title chart-heading">
-          <span>Solicitudes de hoy por hora argentina</span>
+          <span>Solicitudes cada dos horas</span>
           <div class="chart-legend">
             <span><strong style="color:var(--secondary);">■</strong> Franja operativa</span>
             <span><strong style="color:var(--primary-pressed);">■</strong> Pico de solicitudes</span>
@@ -947,37 +950,22 @@
 
     <!-- TAB 2: CONDUCTORES & HABILITACIONES TEMPORALES -->
     <div id="tab-conductores" class="card-box" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;gap:12px;flex-wrap:wrap;">
-        <div class="card-title" style="margin-bottom:0;">Conductores, documentación y habilitación de servicio
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="driverSearchInput" type="search" aria-label="Buscar conductores"
-            placeholder="Buscar nombre, teléfono o patente"
-            oninput="searchDrivers(this.value)"
-            style="min-width:260px;padding:8px 12px;border:1px solid var(--border-color);border-radius:9px;outline:none;">
-          <button class="btn-sm btn-blue" onclick="fetchDriversTable()">Actualizar registros</button>
-        </div>
+      <div class="driver-tools">
+        <input id="driverSearchInput" type="search" aria-label="Buscar conductores" placeholder="Nombre, teléfono, patente o móvil" oninput="renderDrivers(true)">
+        <select id="driverFilter" aria-label="Estado de habilitación" onchange="renderDrivers(true)">
+          <option value="">Todos los estados</option><option value="pending">En revisión</option>
+          <option value="active">Habilitados</option><option value="soon">Vencen dentro de 7 días</option>
+          <option value="expired">Vencidos</option><option value="off">Bajas y suspensiones</option>
+        </select>
+        <button class="btn-sm btn-blue" onclick="exportDriversCsv()">Exportar selección CSV</button>
       </div>
-
-      <table class="data-table">
-        <thead>
-          <tr>
-            <th>CONDUCTOR</th>
-            <th>MÓVIL / PATENTE</th>
-            <th>VENCIMIENTO PERMISO</th>
-            <th>DOCUMENTACIÓN</th>
-            <th>ESTADO</th>
-            <th>GESTIÓN Y ACCESO</th>
-          </tr>
-        </thead>
-        <tbody id="driversTableBody">
-          <tr>
-            <td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">
-              Cargando solicitudes de habilitación registradas...
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <p id="driverFeedback" role="status"></p>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead><tr><th>Conductor</th><th>Vehículo</th><th>Acceso</th><th>Primer vencimiento</th><th>Gestión</th></tr></thead>
+          <tbody id="driversTableBody"><tr><td colspan="5">Cargando legajos…</td></tr></tbody>
+        </table>
+      </div>
       <div class="pager"><button class="btn-sm btn-blue" id="driversPrev" onclick="changeDriversPage(-1)">Anterior</button><span id="driversPageStatus"></span><button class="btn-sm btn-blue" id="driversNext" onclick="changeDriversPage(1)">Siguiente</button></div>
     </div>
 
@@ -1038,7 +1026,7 @@
     <div id="tab-mapa" class="card-box" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div>
-          <h3 style="font-size:17px; font-weight:800; color:var(--ink);">Monitoreo GPS de Taxis Habilitados en La Quiaca
+          <h3 style="font-size:17px; font-weight:800; color:var(--ink);">Móviles conectados
           </h3>
           <p style="font-size:12.5px; color:var(--text-muted); margin-top:2px;">Transmisión activa de posiciones en
             vivo.</p>
@@ -1080,37 +1068,37 @@
     <div id="tab-tarifas" class="card-box" style="display:none;max-width:820px;">
       <div class="card-title">Tarifas oficiales vigentes</div>
       <p style="font-size:13px;color:var(--text-muted);margin-bottom:24px;line-height:1.5;">
-        Estos importes se aplican automáticamente a todos los viajes nuevos. La tarifa diurna rige de 06:00 a 21:59 y la nocturna de 22:00 a 05:59, hora argentina.
+        Estos importes se aplican automáticamente a los viajes nuevos según la hora de Jujuy.
       </p>
       <form onsubmit="saveFareSettings(event)">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;">
           <label style="display:block;padding:20px;border:1px solid var(--border-color);border-radius:16px;background:var(--surface);">
-            <span style="display:block;font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:8px;">TARIFA DÍA</span>
+            <span style="display:block;font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:8px;">TARIFA GENERAL</span>
             <span style="display:flex;align-items:center;gap:8px;font-size:24px;font-weight:800;color:var(--primary);">
               $ <input id="dayFareInput" type="number" min="1" step="1" required
                 style="width:100%;padding:10px 12px;border:1px solid var(--border-color);border-radius:10px;font-size:22px;font-weight:800;color:var(--ink);">
             </span>
-            <small style="display:block;color:var(--text-muted);margin-top:8px;">06:00 a 21:59</small>
+            <small style="display:block;color:var(--text-muted);margin-top:8px;">Lunes a sábado, de 05:00 a 23:59, excepto feriados.</small>
           </label>
           <label style="display:block;padding:20px;border:1px solid var(--border-color);border-radius:16px;background:var(--surface);">
-            <span style="display:block;font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:8px;">TARIFA NOCHE</span>
+            <span style="display:block;font-size:12px;font-weight:800;color:var(--text-muted);margin-bottom:8px;">TARIFA ESPECIAL</span>
             <span style="display:flex;align-items:center;gap:8px;font-size:24px;font-weight:800;color:var(--secondary-pressed);">
               $ <input id="nightFareInput" type="number" min="1" step="1" required
                 style="width:100%;padding:10px 12px;border:1px solid var(--border-color);border-radius:10px;font-size:22px;font-weight:800;color:var(--ink);">
             </span>
-            <small style="display:block;color:var(--text-muted);margin-top:8px;">22:00 a 05:59</small>
+            <small style="display:block;color:var(--text-muted);margin-top:8px;">Domingos, feriados y todos los días de 00:00 a 04:59.</small>
           </label>
         </div>
         <div style="display:flex;align-items:center;gap:14px;margin-top:22px;flex-wrap:wrap;">
           <button id="saveFaresButton" class="action-btn action-btn-primary" type="submit" style="padding:12px 22px;">
-            GUARDAR TARIFAS
+            Guardar tarifas
           </button>
-          <span id="fareSettingsStatus" style="font-size:12px;color:var(--text-muted);"></span>
+          <span role="status" id="fareSettingsStatus" style="font-size:12px;color:var(--text-muted);"></span>
         </div>
       </form>
     </div>
 
-  </div>
+  </main>
 
   <div class="modal-overlay" id="paymentCaseModal" role="dialog" aria-modal="true" aria-labelledby="paymentCaseTitle">
     <div class="modal-card" style="width:720px;max-width:95vw;">
@@ -1129,17 +1117,18 @@
       <p id="paymentCaseStatus" role="status" style="margin:12px 0;font-size:13px;"></p>
       <div id="paymentCaseActions" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
     </div>
-  </main>
+  </div>
 
   <!-- MODAL LEGAJO PDF Y DOCUMENTACIÓN REAL -->
-  <div class="modal-overlay" id="docsModal">
+  <dialog id="docsModal" aria-labelledby="docsTitle" oncancel="closeDocsModal()">
     <div class="modal-card" style="width:680px; max-width:90vw;">
-      <h3 style="font-size:18px; font-weight:800; margin-bottom:12px;" id="docsTitle">Legajo Digital de Conductor</h3>
+      <button type="button" class="btn-sm close-file" onclick="closeDocsModal()">Cerrar ×</button>
+      <h3 id="docsTitle">Legajo Digital de Conductor</h3>
       <div id="docsModalContent">
         <p style="font-size:13px; color:var(--text-muted);">Cargando documentos del legajo...</p>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL LIGHTBOX VISOR DE IMÁGENES AMPLIADAS (SIN ABOUT:BLANK) -->
   <div class="modal-overlay" id="imageViewerModal" style="z-index:9999;">
@@ -1165,33 +1154,37 @@
     let activeTab = 'tab-dashboard';
     const PAGE_SIZE = 50;
     let driversPage = 0, usersPage = 0, tripsPage = 0;
-    let driverQuery = '', driverSearchTimer = null;
+
     let paymentDisputes = [], activePaymentCase = null;
     let sessionVersion = 0, refreshPromise = null;
 
     function switchTab(tabId, el) {
       activeTab = tabId;
+      byId('dailyOverview').hidden = tabId !== 'tab-dashboard';
+      byId('driverFeedback').textContent = '';
+      document.querySelector('.main-content').scrollTop = 0;
+      window.scrollTo(0, 0);
       document.querySelectorAll('[id^="tab-"]').forEach(tab => { tab.style.display = 'none'; });
       document.getElementById(tabId).style.display = tabId === 'tab-dashboard' ? 'grid' : 'block';
       document.querySelectorAll('.nav-item').forEach(item => { item.classList.remove('active'); item.removeAttribute('aria-current'); });
       if (el) { el.classList.add('active'); el.setAttribute('aria-current', 'page'); }
       const headersMap = {
-        'tab-dashboard': ['Resumen de operaciones', 'Datos de hoy en La Quiaca. Actualización automática mientras esta pantalla está visible.'],
+        'tab-dashboard': ['Resumen de operaciones', 'Seguimiento de viajes y habilitaciones'],
         'tab-conductores': ['Conductores y habilitaciones', 'Documentación, permisos y vencimientos.'],
         'tab-usuarios': ['Personas y soporte', 'Cancelaciones, mediación de pagos y suspensiones justificadas.'],
         'tab-mapa': ['Mapa de conductores', 'Ubicaciones recientes de vehículos conectados.'],
         'tab-viajes': ['Historial de viajes', 'Servicio y pago se muestran por separado.'],
-        'tab-tarifas': ['Tarifas fijas por horario', 'Día y noche, sin aumentos por demanda.']
+        'tab-tarifas': ['Tarifas fijas por horario', 'Importes en pesos para viajes nuevos en La Quiaca.']
       };
       const [title, subtitle] = headersMap[tabId];
       document.getElementById('mainHeaderTitle').textContent = title;
       document.getElementById('mainHeaderSubtitle').textContent = subtitle;
-      refreshVisibleTab();
+      return refreshVisibleTab();
     }
 
     function refreshVisibleTab() {
       if (!adminAccessToken || document.hidden) return;
-      if (activeTab === 'tab-dashboard') return updateRealMetrics();
+      if (activeTab === 'tab-dashboard') return Promise.all([updateRealMetrics(), fetchDriversTable()]);
       if (activeTab === 'tab-conductores') return fetchDriversTable();
       if (activeTab === 'tab-usuarios') return fetchUsersAndIncidents();
       if (activeTab === 'tab-viajes') return fetchTripsTable();
@@ -1206,16 +1199,15 @@
       document.getElementById(prefix + 'PageStatus').textContent = info.label;
       return info.rows;
     }
-    function changeDriversPage(delta) { driversPage = Math.max(0, driversPage + delta); fetchDriversTable(); }
+    function changeDriversPage(delta) { driversPage = Math.max(0, driversPage + delta); renderDrivers(); }
     function changeUsersPage(delta) { usersPage = Math.max(0, usersPage + delta); fetchUsersAndIncidents(); }
     function changeTripsPage(delta) { tripsPage = Math.max(0, tripsPage + delta); fetchTripsTable(); }
     function resetTripsPage() { tripsPage = 0; fetchTripsTable(); }
-    function searchDrivers(value) {
-      clearTimeout(driverSearchTimer);
-      driverSearchTimer = setTimeout(() => { driverQuery = AdminCore.searchFilter(value); driversPage = 0; fetchDriversTable(); }, 400);
+    function closeDocsModal() {
+      editingDriver = null;
+      byId('docsModal').close();
+      byId('docsModalContent').replaceChildren();
     }
-
-    function closeDocsModal() { document.getElementById('docsModal').classList.remove('active'); }
 
     // CONSTANTES SUPABASE
     const SUPABASE_URL = 'https://xxqumxhdpjtjdcnnjmdm.supabase.co';
@@ -1241,7 +1233,19 @@
       if (adminRefreshToken) sessionStorage.setItem('quiacago_admin_refresh_token', adminRefreshToken);
     }
 
+    function setPanelVisible(visible) {
+      byId('adminLoginOverlay').style.display = visible ? 'none' : 'flex';
+      document.querySelectorAll('aside.sidebar,main.main-content').forEach(el => el.inert = !visible);
+    }
+
     function clearAdminSession() {
+      setPanelVisible(false);
+      sessionVersion++;
+      directoryRequest++;
+      window.profilesList = [];
+      if (editingDriver) closeDocsModal();
+      if (activePaymentCase) closePaymentCase();
+      byId('notificationPanel').classList.remove('active');
       adminAccessToken = '';
       adminRefreshToken = '';
       sessionStorage.removeItem('quiacago_admin_token');
@@ -1281,7 +1285,6 @@
       if (response.status === 401 && retry && adminRefreshToken) {
         if (await refreshAdminAccessToken()) return adminFetch(url, { ...options, headers: { ...options.headers, Authorization: 'Bearer ' + adminAccessToken } }, false);
         clearAdminSession();
-        document.getElementById('adminLoginOverlay').style.display = 'flex';
         throw new Error('La sesión venció. Volvé a ingresar.');
       }
       return response;
@@ -1290,7 +1293,7 @@
     function formatNotificationDate(value) {
       if (!value) return '';
       return new Intl.DateTimeFormat('es-AR', {
-        dateStyle: 'short', timeStyle: 'short'
+        timeZone: AdminCore.zone, dateStyle: 'short', timeStyle: 'short'
       }).format(new Date(value));
     }
 
@@ -1305,7 +1308,7 @@
       if (!adminAccessToken) return;
       const list = document.getElementById('notificationList');
       try {
-        const response = await fetch(
+        const response = await adminFetch(
           `${SUPABASE_URL}/rest/v1/admin_notifications?select=*&order=created_at.desc&limit=50`,
           { headers: apiHeaders() }
         );
@@ -1334,7 +1337,7 @@
     }
 
     async function markNotificationRead(notificationId) {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/admin_notifications?id=eq.${notificationId}`, {
+      const response = await adminFetch(`${SUPABASE_URL}/rest/v1/admin_notifications?id=eq.${notificationId}`, {
         method: 'PATCH',
         headers: apiHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
         body: JSON.stringify({ is_read: true, read_at: new Date().toISOString() })
@@ -1347,8 +1350,7 @@
         if (!alreadyRead) await markNotificationRead(notificationId);
         document.getElementById('notificationPanel').classList.remove('active');
         const driverNav = document.querySelectorAll('.nav-item')[1];
-        switchTab('tab-conductores', driverNav);
-        await fetchDriversTable();
+        await switchTab('tab-conductores', driverNav);
         await openDocsModal(driverId);
         fetchAdminNotifications();
       } catch (error) {
@@ -1358,7 +1360,7 @@
 
     async function markAllNotificationsRead(event) {
       event?.stopPropagation();
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/admin_notifications?is_read=eq.false`, {
+      const response = await adminFetch(`${SUPABASE_URL}/rest/v1/admin_notifications?is_read=eq.false`, {
         method: 'PATCH',
         headers: apiHeaders({ 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }),
         body: JSON.stringify({ is_read: true, read_at: new Date().toISOString() })
@@ -1404,20 +1406,20 @@
       disputesBody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:20px;">Cargando reclamos...</td></tr>';
       try {
         const [usersResponse, incidentsResponse, disputesResponse] = await Promise.all([
-          fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_list_users`, {
-            method: 'POST', headers: apiHeaders({ 'Content-Type': 'application/json' }), body: '{}'
+          adminFetch(`${SUPABASE_URL}/rest/v1/rpc/admin_list_users`, {
+            method: 'POST', headers: apiHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({p_limit:PAGE_SIZE+1,p_offset:usersPage*PAGE_SIZE})
           }),
-          fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_recent_cancellations`, {
+          adminFetch(`${SUPABASE_URL}/rest/v1/rpc/admin_recent_cancellations`, {
             method: 'POST', headers: apiHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ p_limit: 100 })
           }),
-          fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_list_payment_disputes`, {
+          adminFetch(`${SUPABASE_URL}/rest/v1/rpc/admin_list_payment_disputes`, {
             method: 'POST', headers: apiHeaders({ 'Content-Type': 'application/json' }), body: '{}'
           })
         ]);
         if (!usersResponse.ok || !incidentsResponse.ok || !disputesResponse.ok) {
           throw new Error('Ejecutá cancellation_management.sql y payment_disputes.sql en Supabase para habilitar esta sección.');
         }
-        const users = await usersResponse.json();
+        const users = updatePager('users', usersPage, await usersResponse.json());
         const incidents = await incidentsResponse.json();
         const disputes = await disputesResponse.json();
         usersBody.innerHTML = users.length ? '' : '<tr><td colspan="7" style="text-align:center;padding:20px;">No hay personas registradas.</td></tr>';
@@ -1433,7 +1435,7 @@
           const status = suspended
             ? `<span class="badge badge-suspended">SUSPENDIDO</span><br><small>Hasta ${suspendedUntil.toLocaleDateString('es-AR')} · ${escapeHtml(user.account_suspension_reason || '')}</small>`
             : '<span class="badge badge-approved">ACTIVO</span>';
-          const nameEncoded = encodeURIComponent(user.full_name || 'Usuario');
+          const nameEncoded = encodeURIComponent(user.full_name || 'Usuario').replaceAll("'", '%27');
           const actions = suspended
             ? `<button class="btn-sm btn-green" onclick="reactivateUser('${user.id}')">REACTIVAR</button>`
             : `<button class="btn-sm btn-red" onclick="suspendUser('${user.id}','${nameEncoded}')">SUSPENDER</button>`;
@@ -1457,6 +1459,7 @@
           incidentsBody.appendChild(tr);
         });
 
+        paymentDisputes = disputes;
         disputesBody.innerHTML = disputes.length ? '' : '<tr><td colspan="7" style="text-align:center;padding:20px;">No hay reclamos de pago registrados.</td></tr>';
         disputes.forEach(item => {
           const open = item.status === 'open';
@@ -1465,9 +1468,7 @@
             : item.status === 'resolved_paid'
               ? '<span class="badge badge-approved">PAGO CONFIRMADO</span>'
               : '<span class="badge" style="background:var(--border-color);color:var(--ink);">DEUDA ANULADA</span>';
-          const actions = open
-            ? `<div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn-sm btn-green" onclick="resolvePaymentDispute('${item.id}','paid')">CONFIRMAR PAGO</button><button class="btn-sm" style="background:var(--border-color);color:var(--ink);" onclick="resolvePaymentDispute('${item.id}','waived')">ANULAR DEUDA</button><button class="btn-sm btn-red" onclick="suspendUser('${item.passenger_id}','${encodeURIComponent(item.passenger_name || 'Pasajero')}')">SUSPENDER</button></div>`
-            : `<small>${escapeHtml(item.resolution_notes || 'Resuelto por soporte')}</small>`;
+          const actions = `<button class="btn-sm btn-blue" onclick="openPaymentCase('${item.id}')">${open ? 'Revisar reclamo' : 'Ver resolución'}</button>`;
           const tr = document.createElement('tr');
           tr.innerHTML = `<td>${new Date(item.reported_at).toLocaleString('es-AR')}<br><small>#${escapeHtml(item.trip_id)}</small></td>
             <td><strong>${escapeHtml(item.passenger_name)}</strong><br><small>${escapeHtml(item.passenger_phone || '')}</small></td>
@@ -1575,7 +1576,7 @@
     }
 
     async function setUserSuspension(userId, days, reason) {
-      const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_set_account_suspension`, {
+      const response = await adminFetch(`${SUPABASE_URL}/rest/v1/rpc/admin_set_account_suspension`, {
         method: 'POST', headers: apiHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ p_user_id: userId, p_days: days, p_reason: reason })
       });
@@ -1604,16 +1605,15 @@
         const auth = await authResponse.json();
         if (!authResponse.ok || !auth.access_token) throw new Error('Correo o contraseña incorrectos.');
         saveAdminSession(auth);
-        const profileResponse = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${auth.user.id}&select=role`, { headers: apiHeaders() });
+        const profileResponse = await adminFetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${auth.user.id}&select=role`, { headers: apiHeaders() });
         const profiles = await profileResponse.json();
         if (!profileResponse.ok || profiles[0]?.role !== 'admin') {
           clearAdminSession();
           throw new Error('Esta cuenta no tiene permisos de administrador.');
         }
-        document.getElementById('adminLoginOverlay').style.display = 'none';
+        setPanelVisible(true);
         fetchDriversTable();
         updateRealMetrics();
-        loadFareSettings();
         fetchAdminNotifications();
       } catch (err) {
         error.innerText = err.message || 'No se pudo iniciar sesión.';
@@ -1632,19 +1632,17 @@
       }
       if (!response.ok) {
         clearAdminSession();
-        document.getElementById('adminLoginOverlay').style.display = 'flex';
         return;
       }
       const user = await response.json();
-      const profileResponse = await fetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${user.id}&select=role`, { headers: apiHeaders() });
+      const profileResponse = await adminFetch(`${SUPABASE_URL}/rest/v1/profiles?id=eq.${user.id}&select=role`, { headers: apiHeaders() });
       const profiles = await profileResponse.json();
       if (profileResponse.ok && profiles[0]?.role === 'admin') {
-        document.getElementById('adminLoginOverlay').style.display = 'none';
+        setPanelVisible(true);
         fetchDriversTable();
         updateRealMetrics();
-        loadFareSettings();
         fetchAdminNotifications();
-      }
+      } else { clearAdminSession(); }
     }
 
     async function logoutAdmin() {
@@ -1654,24 +1652,20 @@
         }).catch(() => null);
       }
       clearAdminSession();
-      document.getElementById('adminPassword').value = '';
-      document.getElementById('adminLoginOverlay').style.display = 'flex';
+      location.reload();
     }
 
     function refreshAdminPanel() { refreshVisibleTab(); fetchAdminNotifications(); }
 
     function exportDriversCsv() {
-      const profiles = Array.isArray(window.profilesList) ? window.profilesList : [];
-      if (!profiles.length) {
-        alert('Todavía no hay conductores cargados para exportar.');
-        return;
-      }
-      const quote = value => `"${String(value ?? '').replaceAll('"', '""')}"`;
+      const profiles = filteredDrivers();
+      if (!profiles.length) return alert('No hay conductores en la selección.');
+      const quote = AdminCore.csvCell;
       const headers = ['Nombre', 'Teléfono', 'Correo', 'Vehículo', 'Patente', 'Móvil', 'Estado', 'Habilitado hasta'];
       const rows = profiles.map(profile => [
         profile.full_name || profile.name || '', profile.phone, profile.email,
         profile.vehicle_info, profile.plate, profile.taxi_number,
-        profile.is_approved === true ? 'Habilitado' : 'Pendiente', profile.approved_until
+        driverState(profile).label, profile.approved_until
       ]);
       const csv = '\uFEFF' + [headers, ...rows].map(row => row.map(quote).join(';')).join('\r\n');
       const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -1687,16 +1681,17 @@
     function formatFareDate(value) {
       if (!value) return '';
       return new Intl.DateTimeFormat('es-AR', {
-        dateStyle: 'short', timeStyle: 'short'
+        timeZone: AdminCore.zone, dateStyle: 'short', timeStyle: 'short'
       }).format(new Date(value));
     }
 
     async function loadFareSettings() {
       if (!adminAccessToken) return;
       const status = document.getElementById('fareSettingsStatus');
+      byId('saveFaresButton').disabled = true;
       if (status) status.innerText = 'Cargando tarifas vigentes...';
       try {
-        const response = await fetch(
+        const response = await adminFetch(
           `${SUPABASE_URL}/rest/v1/fare_settings?id=eq.current&select=day_amount,night_amount,updated_at`,
           { headers: apiHeaders() }
         );
@@ -1704,6 +1699,7 @@
         if (!response.ok || !rows[0]) throw new Error('No se encontraron las tarifas configuradas.');
         document.getElementById('dayFareInput').value = Number(rows[0].day_amount);
         document.getElementById('nightFareInput').value = Number(rows[0].night_amount);
+        byId('saveFaresButton').disabled = false;
         if (status) {
           status.style.color = 'var(--text-muted)';
           status.innerText = rows[0].updated_at
@@ -1729,12 +1725,12 @@
         status.innerText = 'Ingresá dos importes mayores que cero.';
         return;
       }
+      if (!confirm(`¿Aplicar la tarifa general de $${dayAmount.toLocaleString('es-AR')} y la especial de $${nightAmount.toLocaleString('es-AR')} a los viajes nuevos?`)) return;
       button.disabled = true;
-      button.innerText = 'GUARDANDO...';
-      status.style.color = 'var(--text-muted)';
-      status.innerText = 'Actualizando tarifas...';
+      button.innerText = 'Guardando…';
+      status.innerText = 'Actualizando tarifas…';
       try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/set_fare_settings`, {
+        const response = await adminFetch(`${SUPABASE_URL}/rest/v1/rpc/set_fare_settings`, {
           method: 'POST',
           headers: apiHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
@@ -1746,50 +1742,17 @@
         if (!response.ok) throw new Error(result.message || 'Supabase rechazó la actualización.');
         status.style.color = 'var(--accent-green)';
         status.innerText = 'Tarifas actualizadas correctamente. Se aplicarán a los próximos viajes.';
-        await loadFareSettings();
+
       } catch (err) {
         status.style.color = 'var(--accent-red)';
         status.innerText = err.message || 'No se pudieron guardar las tarifas.';
       } finally {
         button.disabled = false;
-        button.innerText = 'GUARDAR TARIFAS';
+        button.innerText = 'Guardar tarifas';
       }
     }
 
     window.profilesList = [];
-
-    function calcularProximoVencimiento(p) {
-      const ahora = new Date();
-      const items = [];
-
-      if (p.licencia_expiration) {
-        items.push({ nombre: 'Licencia', fecha: new Date(p.licencia_expiration) });
-      }
-      if (p.vtv_expiration) {
-        items.push({ nombre: 'RTO / VTV', fecha: new Date(p.vtv_expiration) });
-      }
-      if (p.seguro_expiration) {
-        items.push({ nombre: 'Póliza de Seguro', fecha: new Date(p.seguro_expiration) });
-      }
-      if (p.approved_until) {
-        items.push({ nombre: 'Permiso Municipal', fecha: new Date(p.approved_until) });
-      }
-
-      if (items.length === 0) {
-        return { diffDias: null, motivo: 'Permiso Activo (30 Días)', fechaStr: '', estaVencido: false };
-      }
-
-      items.sort((a, b) => a.fecha - b.fecha);
-      const proximo = items[0];
-      const diffDias = Math.ceil((proximo.fecha - ahora) / (1000 * 60 * 60 * 24));
-
-      return {
-        diffDias: diffDias,
-        motivo: proximo.nombre,
-        fechaStr: proximo.fecha.toLocaleDateString(),
-        estaVencido: diffDias <= 0
-      };
-    }
 
     async function updateRealMetrics() {
       if (!adminAccessToken) return;
@@ -1819,7 +1782,7 @@
     }
 
     function renderDemandCounts(values) {
-      const counts = Array.from({ length: 12 }, (_, i) => Math.max(0, Number(values[i]) || 0));
+      const counts = Array.from({ length: 12 }, (_, i) => Math.max(0, Number(values[i]?.count ?? values[i]) || 0));
       const max = Math.max(5, ...counts);
       document.getElementById('chartYAxis').innerHTML = [max, Math.round(max * 2 / 3), Math.round(max / 3), 0].map(value => `<span>${value}</span>`).join('');
       document.getElementById('chartContainer').innerHTML = counts.map((value, i) =>
@@ -1851,114 +1814,9 @@
       } catch (error) { body.innerHTML = `<tr><td colspan="7" role="alert">${escapeHtml(error.message)}</td></tr>`; }
     }
 
-    // CARGAR TABLA REAL DE CHOFERES DESDE SUPABASE
-    async function fetchDriversTable() {
-      updateRealMetrics();
-      const tbody = document.getElementById('driversTableBody');
-      if (!tbody) return;
-
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">Cargando registros reales de Supabase...</td></tr>`;
-
-      try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/profiles?role=eq.driver&select=*`, {
-          headers: apiHeaders()
-        });
-
-        if (!response.ok) {
-          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--accent-red);">Error consultando Supabase</td></tr>`;
-          return;
-        }
-
-        const profiles = await response.json();
-        window.profilesList = profiles || [];
-
-        if (Array.isArray(profiles) && profiles.length > 0) {
-          tbody.innerHTML = '';
-          profiles.forEach(p => {
-            const venc = calcularProximoVencimiento(p);
-            const suspendedUntil = p.account_suspended_until ? new Date(p.account_suspended_until) : null;
-            const accountSuspended = suspendedUntil && suspendedUntil > new Date();
-            const isApproved = p.is_approved === true && !venc.estaVencido && !accountSuspended;
-
-            const statusBadge = accountSuspended
-              ? `<span class="badge badge-suspended">SUSPENDIDO</span><br><span style="font-size:10px;color:var(--accent-red);font-weight:bold;">Hasta ${suspendedUntil.toLocaleDateString('es-AR')} · ${escapeHtml(p.account_suspension_reason || 'Revisión administrativa')}</span>`
-              : isApproved
-              ? '<span class="badge badge-approved">HABILITADO</span>'
-              : (venc.estaVencido
-                ? `<span class="badge badge-suspended">SUSPENDIDO</span><br><span style="font-size:10px; color:var(--accent-red); font-weight:bold;">Vencimiento de ${venc.motivo}</span>`
-                : '<span class="badge badge-suspended">PENDIENTE / REVISIÓN</span>');
-
-            let vencimientoText = '<span style="color:var(--accent-red); font-weight:bold;">Pendiente de Habilitación</span>';
-            if (isApproved) {
-              if (venc.diffDias !== null) {
-                vencimientoText = `<span style="color:var(--accent-green); font-weight:bold;">Faltan ${venc.diffDias} días</span><br><span style="font-size:11px; color:var(--text-muted);">Próximo vencimiento: ${venc.motivo} (${venc.fechaStr})</span>`;
-              } else {
-                vencimientoText = '<span style="color:var(--accent-green); font-weight:bold;">Permiso Activo (30 Días)</span>';
-              }
-            } else if (venc.estaVencido) {
-              vencimientoText = `<span style="color:var(--accent-red); font-weight:bold;">VENCIDO (${venc.motivo})</span><br><span style="font-size:11px; color:var(--accent-red);">Requiere actualización de legajo</span>`;
-            }
-
-            const actionBtns = isApproved
-              ? `<div style="display:flex; gap:6px;">
-                   <button class="btn-sm btn-green" title="Renovar 30 Días" onclick="toggleHabilitacionDriver('${p.id}', true, 30)">+30D</button>
-                   <button class="btn-sm btn-green" title="Renovar 60 Días" onclick="toggleHabilitacionDriver('${p.id}', true, 60)">+60D</button>
-                   <button class="btn-sm btn-red" onclick="toggleHabilitacionDriver('${p.id}', false)">SUSPENDER</button>
-                 </div>`
-              : `<div style="display:flex; gap:6px;">
-                   <button class="btn-sm btn-green" onclick="toggleHabilitacionDriver('${p.id}', true, 30)">Habilitar (30D)</button>
-                   <button class="btn-sm btn-green" onclick="toggleHabilitacionDriver('${p.id}', true, 60)">Habilitar (60D)</button>
-                 </div>`;
-
-            const tr = document.createElement('tr');
-            tr.dataset.search = [p.full_name, p.name, p.phone, p.email, p.plate, p.taxi_number, p.vehicle_info]
-              .filter(Boolean).join(' ').toLowerCase();
-            tr.innerHTML = `
-              <td>
-                <strong>${escapeHtml(p.full_name || p.name || 'Conductor Registrado')}</strong><br>
-                <span style="font-size:12px; color:var(--text-muted);">${escapeHtml(p.phone || p.email || 'Sin teléfono')}</span>
-              </td>
-              <td>${escapeHtml(p.vehicle_info || 'Móvil Registrado')}</td>
-              <td>${vencimientoText}</td>
-              <td>
-                <button class="btn-sm btn-blue" onclick="openDocsModal('${p.id}')">Ver / Editar Legajo</button>
-              </td>
-              <td>${statusBadge}</td>
-              <td>${actionBtns}</td>
-            `;
-            tbody.appendChild(tr);
-          });
-          filterDriverRows(document.getElementById('driverSearchInput')?.value || '');
-        } else {
-          tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--text-muted);">No se encontraron solicitudes de choferes en Supabase aún.</td></tr>`;
-        }
-      } catch (err) {
-        console.error(err);
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--accent-red);">Error al conectar con Supabase</td></tr>`;
-      }
-    }
-
-    function filterDriverRows(value) {
-      const query = String(value || '').trim().toLowerCase();
-      document.querySelectorAll('#driversTableBody tr[data-search]').forEach(row => {
-        row.style.display = !query || row.dataset.search.includes(query) ? '' : 'none';
-      });
-    }
-
-    // LIGHTBOX VISOR DE IMÁGENES REALES (SIN ABOUT:BLANK NI EMOJIS)
-    function openImageViewerModal(imgUrl, label) {
-      document.getElementById('imageViewerTitle').innerText = label || 'Documento Ampliado';
-      document.getElementById('imageViewerImg').src = imgUrl;
-      document.getElementById('imageViewerModal').classList.add('active');
-    }
-
-    function closeImageViewerModal() {
-      document.getElementById('imageViewerModal').classList.remove('active');
-    }
-
     async function createDocumentSignedUrl(storagePath) {
       const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/');
-      const response = await fetch(`${SUPABASE_URL}/storage/v1/object/sign/driver-documents/${encodedPath}`, {
+      const response = await adminFetch(`${SUPABASE_URL}/storage/v1/object/sign/driver-documents/${encodedPath}`, {
         method: 'POST',
         headers: apiHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ expiresIn: 300 })
@@ -1971,7 +1829,9 @@
     async function openDocsModal(driverId) {
       const modal = document.getElementById('docsModal');
       const content = document.getElementById('docsModalContent');
-      modal.classList.add('active');
+      editingDriver = driverId;
+      if (!modal.open) modal.showModal();
+      modal.querySelector('.modal-card').scrollTop = 0;
       content.innerHTML = `<p style="color:var(--text-muted);">Cargando legajo y documentos...</p>`;
 
       const driver = window.profilesList ? window.profilesList.find(p => p.id === driverId) : null;
@@ -1982,11 +1842,11 @@
 
       document.getElementById('docsTitle').innerText = 'Legajo Digital - ' + (driver.full_name || driver.name || 'Conductor');
 
-      const venc = calcularProximoVencimiento(driver);
+      const state = driverState(driver);
 
       let docsResponse;
       try {
-        docsResponse = await fetch(`${SUPABASE_URL}/rest/v1/driver_documents?driver_id=eq.${driverId}&select=*`, {
+        docsResponse = await adminFetch(`${SUPABASE_URL}/rest/v1/driver_documents?driver_id=eq.${driverId}&select=*`, {
           headers: apiHeaders()
         });
       } catch (_) {
@@ -1997,19 +1857,17 @@
         content.innerHTML = `<p style="color:var(--accent-red);">No se pudo consultar el legajo. La sesión puede haber vencido.</p>`;
         return;
       }
+      if (editingDriver !== driverId) return;
       const documentRows = await docsResponse.json();
       const documentsByType = {};
       await Promise.all(documentRows.map(async row => {
-        row.signed_url = await createDocumentSignedUrl(row.storage_path);
+        row.signed_url = await createDocumentSignedUrl(row.storage_path).catch(() => null);
         documentsByType[row.document_type] = row;
       }));
 
+      if (editingDriver !== driverId) return;
       let html = `
-        <div style="margin-bottom:16px;font-size:13px;color:var(--text-muted);background:var(--surface);padding:12px;border-radius:10px;border:1px solid var(--border-color);">
-          <strong>Estado del legajo:</strong>
-          <span style="color:${venc.estaVencido ? 'var(--accent-red)' : 'var(--primary)'};font-weight:bold;">${escapeHtml(venc.motivo)} ${venc.fechaStr ? '(' + escapeHtml(venc.fechaStr) + ')' : ''} ${venc.diffDias !== null ? '- Faltan ' + venc.diffDias + ' días' : ''}</span>
-        </div>
-
+        <div class="notice"><strong>${state.label}</strong> · ${escapeHtml(state.detail)} · ${escapeHtml(state.next)}</div>
         <div class="record-grid" style="margin-bottom:18px;">
           <div class="record-field"><label>Nombre completo</label><input id="recordFullName" value="${escapeHtml(driver.full_name || driver.name || '')}" required></div>
           <div class="record-field"><label>Teléfono</label><input id="recordPhone" value="${escapeHtml(driver.phone || '')}" required></div>
@@ -2017,9 +1875,6 @@
           <div class="record-field"><label>Vehículo</label><input id="recordVehicle" value="${escapeHtml(driver.vehicle_info || '')}" placeholder="Marca, modelo y color"></div>
           <div class="record-field"><label>Patente</label><input id="recordPlate" value="${escapeHtml(driver.plate || '')}"></div>
           <div class="record-field"><label>Número de móvil</label><input id="recordTaxiNumber" value="${escapeHtml(driver.taxi_number || '')}"></div>
-          <div class="record-field"><label>Vencimiento licencia</label><input id="recordLicenseExpiry" type="date" value="${escapeHtml(driver.licencia_expiration || '')}"></div>
-          <div class="record-field"><label>Vencimiento seguro</label><input id="recordInsuranceExpiry" type="date" value="${escapeHtml(driver.seguro_expiration || '')}"></div>
-          <div class="record-field"><label>Vencimiento VTV / RTO</label><input id="recordVtvExpiry" type="date" value="${escapeHtml(driver.vtv_expiration || '')}"></div>
         </div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px;gap:10px;">
@@ -2027,7 +1882,7 @@
           <small style="color:var(--text-muted);">Podés corregir estado y vencimiento.</small>
         </div>
 
-        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px; max-height:360px; overflow-y:auto; padding-right:6px;">
+        <div class="document-grid">
       `;
 
       const docs = [
@@ -2053,7 +1908,7 @@
               <option value="rejected" ${selectedStatus === 'rejected' ? 'selected' : ''}>Rechazado</option>
               <option value="expired" ${selectedStatus === 'expired' ? 'selected' : ''}>Vencido</option>
             </select></div>
-            <div class="record-field"><label>Vencimiento</label><input data-document-expiry="${doc.type}" id="doc-expiry-${doc.type}" type="date" value="${escapeHtml(doc.record.expires_at || '')}"></div>
+            <div class="record-field"><label>Vencimiento</label><input data-document-expiry="${doc.type}" data-missing="${!doc.record.expires_at && !!driver[datedDocs[doc.type]]}" id="doc-expiry-${doc.type}" type="date" value="${escapeHtml(doc.record.expires_at || driver[datedDocs[doc.type]] || '')}" ></div>
           </div>`;
           html += `<div class="record-field" style="margin-bottom:9px;"><label>Observación para el conductor</label>
             <input data-document-note="${doc.type}" id="doc-note-${doc.type}" maxlength="300"
@@ -2076,48 +1931,37 @@
 
       html += `</div>`;
 
-      const requiredDocumentLabels = {
-        dni_front: 'DNI frente', dni_back: 'DNI dorso', license: 'Licencia',
-        insurance: 'Seguro', vtv: 'VTV / RTO'
-      };
-      const missingDocuments = Object.keys(requiredDocumentLabels).filter(type => !documentsByType[type]);
-      const today = new Date().toISOString().split('T')[0];
-      const expiredDocuments = ['license', 'insurance', 'vtv'].filter(type => {
-        const record = documentsByType[type];
-        return record && (!record.expires_at || record.expires_at < today);
-      });
-      const canApprove = missingDocuments.length === 0 && expiredDocuments.length === 0;
-      if (!canApprove) {
-        const details = [];
-        if (missingDocuments.length) details.push(`Faltan archivos: ${missingDocuments.map(type => requiredDocumentLabels[type]).join(', ')}`);
-        if (expiredDocuments.length) details.push(`Sin vigencia: ${expiredDocuments.map(type => requiredDocumentLabels[type]).join(', ')}`);
-        html += `<div style="margin-top:14px;padding:12px;border-radius:10px;background:var(--warning-soft);border:1px solid var(--accent);color:var(--primary-pressed);font-size:12px;line-height:1.45;">
-          <strong>No se puede habilitar todavía.</strong> ${escapeHtml(details.join('. '))}. Cambiar solamente las fechas generales no reemplaza los archivos obligatorios.
-        </div>`;
+      const issues = [];
+      for (const {type, label, record} of docs) {
+        if (!record) issues.push('Falta ' + label);
+        else if (!record.signed_url) issues.push('No se pudo abrir ' + label);
+        else if (['rejected','expired'].includes(record.status)) issues.push('Revisá el estado de ' + label);
+        else if (datedDocs[type] && (!record.expires_at || record.expires_at < localDay(new Date()))) issues.push('Verificá la fecha de ' + label);
       }
-
-      html += `
-        <div style="margin-top:16px; border-top:1px solid var(--border-color); padding-top:14px;">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap;">
-            <button id="saveDriverRecordButton" class="btn-sm btn-blue" onclick="saveDriverRecord('${driver.id}')">GUARDAR CAMBIOS DEL LEGAJO</button>
-            <span id="driverRecordStatus" style="font-size:12px;color:var(--text-muted);"></span>
-          </div>
-          <label style="font-size:12px; font-weight:bold; color:var(--primary); display:block; margin-bottom:8px;">DAR DE ALTA Y HABILITAR POR PERÍODO DE DÍAS:</label>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <div style="display:flex; gap:6px;">
-              <button class="btn-sm btn-green" ${canApprove ? '' : 'disabled style="opacity:.45;cursor:not-allowed;"'} onclick="guardarLegajoYHabilitar('${driver.id}', 30)">Dar Alta (+30 Días)</button>
-              <button class="btn-sm btn-green" ${canApprove ? '' : 'disabled style="opacity:.45;cursor:not-allowed;"'} onclick="guardarLegajoYHabilitar('${driver.id}', 60)">Dar Alta (+60 Días)</button>
-              <button class="btn-sm btn-green" ${canApprove ? '' : 'disabled style="opacity:.45;cursor:not-allowed;"'} onclick="guardarLegajoYHabilitar('${driver.id}', 90)">Dar Alta (+90 Días)</button>
-            </div>
-            <div style="display:flex; gap:8px;">
-              <button class="btn-sm btn-red" onclick="toggleHabilitacionDriver('${driver.id}', false); closeDocsModal();">SUSPENDER</button>
-              <button class="btn-sm" style="background:var(--border-color); color:var(--ink);" onclick="closeDocsModal()">Cerrar</button>
-            </div>
-          </div>
+      for (const [type,field] of Object.entries(datedDocs)) {
+        if (driver[field] && driver[field] < localDay(new Date()) && driver[field] !== documentsByType[type]?.expires_at)
+          issues.push('Guardá el legajo para actualizar la fecha de ' + docLabels[type]);
+      }
+      if (driver.deletion_requested_at || new Date(driver.account_suspended_until) > new Date()) issues.push('Cuenta restringida');
+      html += `<section class="review">
+        <div class="driver-tools"><button id="saveDriverRecordButton" class="btn-sm btn-blue" onclick="saveDriverRecord('${driver.id}')">Guardar legajo</button>
+        <span id="driverRecordStatus" role="status"></span></div>
+        <h3>Habilitación para trabajar</h3>
+        <p>${issues.length ? issues.join(' · ') : 'Al confirmar aprobás los cinco documentos. El permiso termina al primer vencimiento.'}</p>
+        <label>Mensaje al conductor (opcional)<input id="reviewMessage" maxlength="300" placeholder="Se enviará junto con el alta o la baja"></label>
+        <div class="driver-tools">
+          <select id="permitDays" aria-label="Duración desde hoy"><option value="30">Hasta 30 días</option><option value="15">Hasta 15 días</option><option value="7">Hasta 7 días</option></select>
+          <button class="btn-sm btn-green" id="approveDriver" ${issues.length ? 'disabled' : ''} onclick="reviewDriver('${driver.id}',true)">${driver.operational ? 'Renovar permiso' : 'Aprobar y dar de alta'}</button>
+          <button class="btn-sm btn-red" onclick="reviewDriver('${driver.id}',false)">Dar de baja</button>
         </div>
-      `;
-
+      </section>`;
       content.innerHTML = html;
+      content.querySelectorAll('.record-field label').forEach(label => label.htmlFor = label.nextElementSibling.id);
+      content.oninput = event => {
+        if (!event.target.closest('.record-field')) return;
+        byId('approveDriver').disabled = true;
+        byId('driverRecordStatus').textContent = 'Guardá los cambios antes de habilitar.';
+      };
     }
 
     async function uploadAdminDocument(driverId, documentType, input) {
@@ -2136,26 +1980,26 @@
         return;
       }
 
-      const expiryFieldByType = {
-        license: 'recordLicenseExpiry', insurance: 'recordInsuranceExpiry', vtv: 'recordVtvExpiry'
-      };
+      const expiryFieldByType = {license:'doc-expiry-license', insurance:'doc-expiry-insurance', vtv:'doc-expiry-vtv'};
       const expiryField = expiryFieldByType[documentType];
-      const expiresAt = expiryField ? document.getElementById(expiryField)?.value || '' : '';
-      if (expiryField && !expiresAt) {
+      const expiresAt = expiryField ? byId(expiryField)?.value || prompt('Fecha de vencimiento (AAAA-MM-DD)') : '';
+      if (expiryField && (!expiresAt || !/^\d{4}-\d{2}-\d{2}$/.test(expiresAt) || !Number.isFinite(Date.parse(expiresAt)) || new Date(expiresAt).toISOString().slice(0,10) !== expiresAt)) {
         alert('Primero ingresá la fecha de vencimiento de este documento.');
         return;
       }
 
-      const safePath = `${driverId}/${documentType}.${extension}`;
+      if (!confirm('¿Subir este archivo? El legajo pasará a revisión y se descartarán los cambios sin guardar.')) return;
+      byId('approveDriver').disabled = true;
+      const safePath = `${driverId}/${documentType}-${Date.now()}.${extension}`;
       const encodedPath = safePath.split('/').map(encodeURIComponent).join('/');
       status.style.color = 'var(--text-muted)';
       status.innerText = `Subiendo ${file.name}...`;
       try {
-        const uploadResponse = await fetch(`${SUPABASE_URL}/storage/v1/object/driver-documents/${encodedPath}`, {
+        const uploadResponse = await adminFetch(`${SUPABASE_URL}/storage/v1/object/driver-documents/${encodedPath}`, {
           method: 'POST',
           headers: apiHeaders({
             'Content-Type': file.type || (extension === 'pdf' ? 'application/pdf' : 'image/jpeg'),
-            'x-upsert': 'true'
+            'x-upsert': 'false'
           }),
           body: file
         });
@@ -2164,7 +2008,7 @@
           throw new Error(error.message || 'No se pudo guardar el archivo.');
         }
 
-        const existingResponse = await fetch(
+        const existingResponse = await adminFetch(
           `${SUPABASE_URL}/rest/v1/driver_documents?driver_id=eq.${driverId}&document_type=eq.${documentType}&select=id&limit=1`,
           { headers: apiHeaders() }
         );
@@ -2195,7 +2039,10 @@
         status.style.color = 'var(--accent-green)';
         status.innerText = 'Documento cargado. El conductor quedó pendiente hasta revisar todo el legajo.';
         await fetchDriversTable();
-        await openDocsModal(driverId);
+        if (editingDriver === driverId) {
+          await openDocsModal(driverId);
+          if (editingDriver === driverId && byId('driverRecordStatus')) byId('driverRecordStatus').textContent = 'Cambios guardados. Revisá la habilitación.';
+        }
       } catch (error) {
         status.style.color = 'var(--accent-red)';
         status.innerText = error.message || 'No se pudo subir el documento.';
@@ -2214,7 +2061,15 @@
         return;
       }
 
-      const documentUpdates = Array.from(document.querySelectorAll('[data-document-status]')).map(select => {
+      // La base devuelve el legajo a revisión al actualizar un documento.
+      // Una edición de contacto no debe volver a escribir las cinco fechas.
+      const documentUpdates = Array.from(document.querySelectorAll('[data-document-status]')).filter(select => {
+        const type = select.dataset.documentStatus;
+        const date = byId('doc-expiry-' + type);
+        const note = byId('doc-note-' + type);
+        return !select.selectedOptions[0].defaultSelected || date.value !== date.defaultValue ||
+          note.value !== note.defaultValue || date.dataset.missing === 'true';
+      }).map(select => {
         const type = select.dataset.documentStatus;
         return {
           document_type: type,
@@ -2229,7 +2084,7 @@
       status.style.color = 'var(--text-muted)';
       status.innerText = 'Actualizando el legajo en Supabase...';
       try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/admin_update_driver_record`, {
+        const response = await adminFetch(`${SUPABASE_URL}/rest/v1/rpc/admin_update_driver_record`, {
           method: 'POST',
           headers: apiHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify({
@@ -2240,9 +2095,9 @@
             p_vehicle_info: value('recordVehicle'),
             p_plate: value('recordPlate'),
             p_taxi_number: value('recordTaxiNumber'),
-            p_licencia_expiration: value('recordLicenseExpiry') || null,
-            p_seguro_expiration: value('recordInsuranceExpiry') || null,
-            p_vtv_expiration: value('recordVtvExpiry') || null,
+            p_licencia_expiration: value('doc-expiry-license') || null,
+            p_seguro_expiration: value('doc-expiry-insurance') || null,
+            p_vtv_expiration: value('doc-expiry-vtv') || null,
             p_document_updates: documentUpdates
           })
         });
@@ -2253,7 +2108,10 @@
         status.style.color = 'var(--accent-green)';
         status.innerText = 'Legajo actualizado correctamente. Revisá y volvé a habilitar si corresponde.';
         await fetchDriversTable();
-        setTimeout(() => openDocsModal(driverId), 500);
+        if (editingDriver === driverId) {
+          await openDocsModal(driverId);
+          if (editingDriver === driverId && byId('driverRecordStatus')) byId('driverRecordStatus').textContent = 'Cambios guardados. Revisá la habilitación.';
+        }
       } catch (error) {
         status.style.color = 'var(--accent-red)';
         status.innerText = error.message || 'No se pudo actualizar el legajo.';
@@ -2263,110 +2121,25 @@
       }
     }
 
-    async function guardarLegajoYHabilitar(driverId, dias = 30) {
-      const headers = apiHeaders({
-        'Content-Type': 'application/json',
-      });
-
-      try {
-        const documentsResponse = await fetch(
-          `${SUPABASE_URL}/rest/v1/driver_documents?driver_id=eq.${driverId}&select=document_type,expires_at`,
-          { headers: apiHeaders() }
-        );
-        if (documentsResponse.ok) {
-          const documents = await documentsResponse.json();
-          const labels = {
-            dni_front: 'DNI frente', dni_back: 'DNI dorso', license: 'Licencia',
-            insurance: 'Seguro', vtv: 'VTV / RTO'
-          };
-          const missing = Object.keys(labels).filter(type => !documents.some(doc => doc.document_type === type));
-          const today = new Date().toISOString().split('T')[0];
-          const expired = documents.filter(doc => ['license', 'insurance', 'vtv'].includes(doc.document_type)
-            && (!doc.expires_at || doc.expires_at < today));
-          if (missing.length || expired.length) {
-            const details = [];
-            if (missing.length) details.push(`Faltan: ${missing.map(type => labels[type]).join(', ')}`);
-            if (expired.length) details.push(`Vencidos o sin fecha: ${expired.map(doc => labels[doc.document_type]).join(', ')}`);
-            alert(`No se puede habilitar el conductor. ${details.join('. ')}. Los cinco archivos deben estar cargados y vigentes.`);
-            return;
-          }
-        }
-        const driver = window.profilesList?.find(item => item.id === driverId);
-        const driverName = driver?.full_name || 'Conductor';
-        const title = prompt('Título del mensaje para el conductor:', 'Solicitud aprobada');
-        const message = title === null ? '' : prompt(
-          'Mensaje que verá al abrir la aplicación:',
-          `Tu legajo fue aprobado. Ya estás habilitado para trabajar en QuiacaGo por ${dias} días.`
-        ) || '';
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/review_driver_and_notify`, {
-          method: 'POST',
-          headers: headers,
-          body: JSON.stringify({
-            p_driver_id: driverId,
-            p_approved: true,
-            p_days: dias,
-            p_title: title || 'Solicitud aprobada',
-            p_message: message
-          })
-        });
-
-        if (response.ok) {
-          alert(`${driverName} fue habilitado por ${dias} días${message ? ' y recibió el mensaje.' : '.'}`);
-          fetchDriversTable();
-        } else {
-          const error = await response.json().catch(() => ({}));
-          alert(error.message || 'No se puede aprobar: verificá que estén los 5 documentos y que sigan vigentes.');
-        }
-      } catch (err) {
-        alert('Error al conectar con Supabase.');
-      }
-    }
-
-    async function toggleHabilitacionDriver(driverId, habilitar, dias = 30) {
-      const headers = apiHeaders({
-        'Content-Type': 'application/json',
-      });
-
-      try {
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/review_driver_and_notify`, {
-          method: 'POST',
-          headers: headers,
-          body: JSON.stringify({
-            p_driver_id: driverId,
-            p_approved: habilitar,
-            p_days: dias,
-            p_title: '',
-            p_message: ''
-          })
-        });
-
-        if (response.ok) {
-          alert(habilitar ? `Conductor HABILITADO correctamente (${dias} DÍAS asignados).` : 'Conductor INHABILITADO en Supabase.');
-          fetchDriversTable();
-        } else {
-          const error = await response.json().catch(() => ({}));
-          alert(error.message || 'No se pudo actualizar el conductor.');
-        }
-      } catch (err) {
-        alert('Error al conectar con Supabase.');
-      }
-    }
-
-    // Inicializar tabla de choferes y métricas en tiempo real al abrir
-    restoreAdminSession();
-    setInterval(updateRealMetrics, 30000);
+    restoreAdminSession().catch(() => clearAdminSession());
+    setInterval(() => {
+      if (adminAccessToken && !document.hidden && ['tab-dashboard','tab-conductores'].includes(activeTab) && !editingDriver) refreshVisibleTab();
+    }, 60000);
     setInterval(fetchAdminNotifications, 30000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !editingDriver && ['tab-dashboard','tab-conductores'].includes(activeTab)) refreshVisibleTab();
+    });
     setInterval(async () => {
       if (adminRefreshToken && !(await refreshAdminAccessToken())) logoutAdmin();
     }, 45 * 60 * 1000);
 
     async function fetchRealDrivers() {
-      if (!adminMap || !adminAccessToken) return;
+      if (!adminMap || !adminAccessToken || activeTab !== 'tab-mapa' || document.hidden) return;
       const status = document.getElementById('mapStatus');
       const timer = document.getElementById('updateTimer');
       try {
         const activeSince = encodeURIComponent(new Date(Date.now() - 20000).toISOString());
-        const response = await fetch(`${SUPABASE_URL}/rest/v1/driver_locations?is_online=eq.true&updated_at=gte.${activeSince}`, {
+        const response = await adminFetch(`${SUPABASE_URL}/rest/v1/driver_locations?is_online=eq.true&updated_at=gte.${activeSince}`, {
           headers: apiHeaders()
         });
         if (!response.ok) {
@@ -2387,7 +2160,7 @@
                 iconAnchor: [22, 22]
               });
               const marker = L.marker([d.latitude, d.longitude], { icon: carIcon })
-                .bindPopup(`<b style="color:var(--secondary);">Taxi · ${escapeHtml(d.driver_name || 'Conductor Habilitado')}</b><br>${escapeHtml(d.vehicle_info || 'Móvil')}<br><span style="color:var(--accent-green); font-weight:bold;">DISPONIBLE EN LA QUIACA</span>`);
+                .bindPopup(`<b style="color:var(--secondary);">Taxi · ${escapeHtml(d.driver_name || 'Conductor Habilitado')}</b><br>${escapeHtml(d.vehicle_info || 'Móvil')}<br><span style="color:var(--accent-green); font-weight:bold;">GPS ACTIVO</span>`);
               driverMarkersGroup.addLayer(marker);
             }
           });
@@ -2409,8 +2182,9 @@
         return;
       }
 
+      if (!window.L) { byId('mapStatus').textContent = 'No se pudo cargar el mapa. Revisá la conexión y recargá el panel.'; return; }
       adminMap = L.map('adminMap').setView([-22.1040, -65.5995], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(adminMap);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'© OpenStreetMap contributors'}).addTo(adminMap);
       driverMarkersGroup = L.layerGroup().addTo(adminMap);
 
       // Cargar de inmediato choferes reales

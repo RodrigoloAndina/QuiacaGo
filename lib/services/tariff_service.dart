@@ -2,13 +2,27 @@ import 'package:intl/intl.dart';
 import 'supabase_service.dart';
 
 class TariffService {
-  static const double tarifaDiurnaRespaldo = 2500.0;
-  static const double tarifaNocturnaRespaldo = 2500.0;
+  static const double tarifaDiurnaRespaldo = 3000.0;
+  static const double tarifaNocturnaRespaldo = 3500.0;
+
+  // Feriados de fecha fija nacionales y provinciales de Jujuy.
+  static const _feriadosFijos = <int>{
+    101,
+    324,
+    402,
+    427,
+    501,
+    525,
+    620,
+    709,
+    823,
+    1208,
+    1225,
+  };
+  static Set<String> _feriadosCalendario = {};
 
   static double _tarifaDiurna = tarifaDiurnaRespaldo;
   static double _tarifaNocturna = tarifaNocturnaRespaldo;
-  static int _horaInicioDiurna = 6;
-  static int _horaInicioNocturna = 22;
 
   static double get tarifaDiurna => _tarifaDiurna;
   static double get tarifaNocturna => _tarifaNocturna;
@@ -20,15 +34,13 @@ class TariffService {
       final data = await SupabaseService()
           .client
           .from('fare_settings')
-          .select('day_amount,night_amount,day_starts_at,night_starts_at')
+          .select('day_amount,night_amount,holiday_dates')
           .eq('id', 'current')
           .single();
+      final feriados = (data['holiday_dates'] as List).cast<String>().toSet();
       _tarifaDiurna = _toDouble(data['day_amount'], tarifaDiurnaRespaldo);
       _tarifaNocturna = _toDouble(data['night_amount'], tarifaNocturnaRespaldo);
-      _horaInicioDiurna =
-          _toHour(data['day_starts_at'], fallback: _horaInicioDiurna);
-      _horaInicioNocturna =
-          _toHour(data['night_starts_at'], fallback: _horaInicioNocturna);
+      _feriadosCalendario = feriados;
       return true;
     } catch (_) {
       return false;
@@ -40,11 +52,6 @@ class TariffService {
     return double.tryParse(value?.toString() ?? '') ?? fallback;
   }
 
-  static int _toHour(dynamic value, {required int fallback}) {
-    final text = value?.toString() ?? '';
-    return int.tryParse(text.split(':').first) ?? fallback;
-  }
-
   /// Obtiene la hora actual ajustada a GMT-3 (Hora Oficial Argentina / Jujuy)
   static DateTime getHoraArgentina() {
     final utc = DateTime.now().toUtc();
@@ -54,30 +61,27 @@ class TariffService {
 
   /// Calcula el precio del viaje automáticamente en base al horario oficial de Argentina
   static double calcularPrecio({DateTime? dateTime, bool esFeriado = false}) {
-    return _esHorarioDiurno(dateTime ?? getHoraArgentina())
-        ? _tarifaDiurna
-        : _tarifaNocturna;
+    return _aplicaTarifaEspecial(dateTime ?? getHoraArgentina(), esFeriado)
+        ? _tarifaNocturna
+        : _tarifaDiurna;
   }
 
-  static bool _esHorarioDiurno(DateTime dateTime) {
-    final hora = dateTime.hour;
-    final esHorarioDiurno = _horaInicioDiurna < _horaInicioNocturna
-        ? hora >= _horaInicioDiurna && hora < _horaInicioNocturna
-        : hora >= _horaInicioDiurna || hora < _horaInicioNocturna;
-    return esHorarioDiurno;
+  static bool _aplicaTarifaEspecial(DateTime fecha, bool esFeriado) {
+    return fecha.hour < 5 ||
+        fecha.weekday == DateTime.sunday ||
+        esFeriado ||
+        _feriadosFijos.contains(fecha.month * 100 + fecha.day) ||
+        _feriadosCalendario.contains(fecha.toIso8601String().split('T').first);
   }
 
   /// Retorna la descripción oficial de la tarifa actual basada en la hora de Argentina
   static String getDescripcionTarifa(
       {DateTime? dateTime, bool esFeriado = false}) {
-    final precio = calcularPrecio(dateTime: dateTime, esFeriado: esFeriado);
-    final formatter =
-        NumberFormat.currency(locale: 'es_AR', symbol: '\$', decimalDigits: 0);
-
-    final tipo = _esHorarioDiurno(dateTime ?? getHoraArgentina())
-        ? 'Diurna'
-        : 'Nocturna';
-    return 'Tarifa $tipo (${formatter.format(precio)})';
+    final especial =
+        _aplicaTarifaEspecial(dateTime ?? getHoraArgentina(), esFeriado);
+    final tipo = especial ? 'especial' : 'general';
+    final precio = especial ? _tarifaNocturna : _tarifaDiurna;
+    return 'Tarifa $tipo (${formatearMonto(precio)})';
   }
 
   /// Formatea un monto numérico a formato moneda argentina ($ 2.500)

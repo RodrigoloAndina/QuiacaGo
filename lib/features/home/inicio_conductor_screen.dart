@@ -44,6 +44,8 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
   final Set<String> _ignoredTripIds = {};
   final Set<String> _shownAdminMessageIds = {};
   Timer? _adminMessageTimer;
+  Timer? _accessTimer;
+  bool _checkingAccess = false;
 
   // Identificación dinámica del conductor logueado desde DriverSessionService
   String get _driverId => DriverSessionService().id;
@@ -64,6 +66,8 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
         .addPostFrameCallback((_) => _cargarMensajesAdministracion());
     _adminMessageTimer = Timer.periodic(
         const Duration(minutes: 2), (_) => _cargarMensajesAdministracion());
+    _accessTimer =
+        Timer.periodic(const Duration(minutes: 1), (_) => _validarAcceso());
     _restaurarViajeActivo();
     if (_isConnected) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -74,8 +78,29 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _isConnected) {
-      _sincronizarSesionAlVolver();
+    if (state == AppLifecycleState.resumed) {
+      _validarAcceso(resume: true);
+    }
+  }
+
+  Future<void> _validarAcceso({bool resume = false}) async {
+    if (_checkingAccess ||
+        !mounted ||
+        ModalRoute.of(context)?.isCurrent != true) return;
+    _checkingAccess = true;
+    try {
+      final allowed = await AuthService().refreshDriverCompliance();
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (!allowed) {
+        _desconectarse();
+        context.go('/cuenta-pendiente');
+      } else if (resume && _isConnected) {
+        await _sincronizarSesionAlVolver();
+      }
+    } catch (_) {
+      // Una interrupción de red no habilita viajes. El servidor valida cada aceptación.
+    } finally {
+      _checkingAccess = false;
     }
   }
 
@@ -363,6 +388,7 @@ class _InicioConductorScreenState extends State<InicioConductorScreen>
     _locationSubscription?.cancel();
     _pollingTripsTimer?.cancel();
     _offerEvents?.cancel();
+    _accessTimer?.cancel();
     _adminMessageTimer?.cancel();
     _mapController.dispose();
     super.dispose();

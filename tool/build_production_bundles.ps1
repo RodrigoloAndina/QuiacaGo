@@ -39,7 +39,8 @@ if ([string]$config.mapTileUrl -match 'tile\.openstreetmap\.org' -or
     throw 'No uses los servidores comunitarios de demostración para el AAB de producción; configura proveedores aptos para tu operación.'
 }
 
-$nativeMaps = [bool]$config.nativeGoogleMaps
+& "$PSScriptRoot/Test-RegionalRouting.ps1" -RoutingUrl $config.routingUrl
+$nativeMaps = $config.nativeGoogleMaps -ne $false
 if ($nativeMaps) {
     $mapsFile = Join-Path $projectRoot 'android/maps.properties'
     if (-not $env:GOOGLE_MAPS_ANDROID_KEY -and -not (Test-Path -LiteralPath $mapsFile)) {
@@ -55,11 +56,11 @@ $defines = @(
     "--dart-define=LEGAL_ADDRESS=$($config.legalAddress)"
     "--dart-define=LEGAL_EMAIL=$($config.legalEmail)"
     "--dart-define=LEGAL_PHONE=$($config.legalPhone)"
-    "--dart-define=ROUTING_URL=$($config.routingUrl)"
+    "--dart-define=ROUTING_URL=$($config.routingUrl.TrimEnd('/'))"
     "--dart-define=MAP_TILE_URL=$($config.mapTileUrl)"
     "--dart-define=MAP_TILE_ATTRIBUTION=$($config.mapTileAttribution)"
 )
-if ($nativeMaps) { $defines += '--dart-define=NATIVE_GOOGLE_MAPS=true' }
+$defines += "--dart-define=NATIVE_GOOGLE_MAPS=$($nativeMaps.ToString().ToLowerInvariant())"
 
 $flutter = Get-Command flutter -ErrorAction SilentlyContinue
 if (-not $flutter) { throw 'No se encontró Flutter en PATH.' }

@@ -1,0 +1,116 @@
+/* Espacio de trabajo municipal */
+:root {
+  --ink:#172e3b;
+  --text-muted:#536775;
+  --surface:#f4f6f8;
+  --border-color:#dde5ea;
+  --secondary:#205a71;
+  --primary:#bc4329;
+  --shadow-card:0 2px 4px #12364a06;
+}
+body {line-height:1.45}
+button,input,select,textarea {font:inherit}
+button {cursor:pointer}
+button:disabled {cursor:default;opacity:.53}
+:focus-visible {outline:3px solid #ed9833!important;outline-offset:2px}
+.login-overlay {background:linear-gradient(148deg,#102d3a 40%,#225567 40% 58%,#c05d40 58% 70%,#ebb466 70%)}
+.login-card {border-top:5px solid var(--accent);box-shadow:0 22px 80px #071d2c55}
+.login-field {background:white}
+.sidebar {background:#122f3c;color:white;border:0}
+.sidebar .brand-name {color:white}
+.sidebar .brand-caption,.nav-item {color:#c3d4db}
+.user-profile-header {border-color:#ffffff24}
+.nav-item {border-radius:9px;transition:none}
+.nav-item:hover {background:#204658;color:white}
+.nav-item.active {background:#ffce73;color:#182f3b}
+.brand-mark {background:#bc4329;border-radius:13px}
+.main-content {padding:clamp(16px,2.6vw,42px);gap:22px}
+.main-content > * {flex-shrink:0}
+.header-bar {gap:14px;flex-wrap:wrap;align-items:center;margin:0}
+.header-bar > div:last-child {flex-wrap:wrap;gap:8px!important}
+.page-title {font-size:clamp(22px,2vw,30px);letter-spacing:-.035em}
+.page-subtitle {margin-top:6px}
+.overview-heading,.driver-tools {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.overview-heading {justify-content:space-between;margin-bottom:12px}
+.overview-heading h2,.card-title,.review h3 {font:700 17px var(--heading-font)}
+#operationsStatus,.review p,.review label,#driverRecordStatus {font-size:13px;color:var(--text-muted)}
+.metrics-row {margin-bottom:16px;gap:12px}
+.metric-card,.card-box {border-radius:15px}
+.metric-card:first-child {background:var(--secondary);color:white;border:0}
+.metric-card:first-child * {color:white!important}
+.metric-card:first-child svg {stroke:currentColor!important}
+.metric-header span,.metric-sub {white-space:normal}
+.metric-header {gap:6px;text-transform:none;font-size:13px;letter-spacing:0}
+.metric-num {font-size:33px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.worklist {display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border-color);border:1px solid var(--border-color);border-radius:14px;overflow:hidden}
+.worklist button {text-align:left;padding:16px;display:flex;align-items:center;gap:12px;border:none;background:white;font-weight:600;color:var(--ink);font-size:14px}
+.worklist button:hover {background:#fff9ef}
+.worklist button:focus-visible {outline-offset:-4px}
+.worklist button:after {content:'→';margin-left:auto;color:var(--secondary);font-size:20px}
+.worklist strong {font-size:19px;padding:5px 10px;border-radius:9px;background:var(--secondary-soft);color:var(--secondary)}
+.worklist button:nth-child(2) strong,.state-soon {background:var(--warning-soft);color:var(--warning-text)}
+.worklist button:last-child strong,.state-expired,.state-off {background:var(--danger-soft);color:var(--danger-text)}
+.state-active {background:var(--success-soft);color:var(--success-text)}
+.state-pending {background:var(--secondary-soft);color:var(--secondary)}
+.btn-sm,.action-btn {border-radius:9px;min-height:38px;font-size:13px;font-weight:600;padding:9px 13px}
+.btn-blue {background:var(--secondary-soft);color:var(--secondary-pressed)}
+.btn-blue:hover {background:var(--secondary);color:white}
+.btn-green {background:#22633d;color:white}
+.btn-red {background:var(--danger-soft);color:var(--danger-text)}
+.btn-red:hover {background:var(--danger-text);color:white}
+#driverSearchInput,.driver-tools select,#tripsStatusFilter,#reviewMessage {
+  min-width:0;padding:10px 12px;border:1px solid #c6d2db;border-radius:9px;background:white;color:var(--ink);font-size:14px
+}
+#driverSearchInput {flex:1 1 250px}
+#driverFeedback {color:var(--success-text);font-size:14px;margin:14px 0}
+.data-table th {padding:13px;background:var(--surface);font-size:12px;color:var(--text-muted);letter-spacing:.02em}
+.data-table td {padding:14px;font-size:14px;overflow-wrap:anywhere}
+.data-table tr:hover td {background:#f7fafc}
+.data-table small {display:block;font-size:12px;color:var(--text-muted);margin-top:4px}
+.pager {justify-content:flex-end}
+#tab-viajes .pager:first-of-type,#tab-viajes .card-title+.pager {justify-content:flex-start}
+#tab-tarifas form label {border-top:4px solid var(--primary)!important}
+#tab-tarifas form label+label {border-top-color:var(--secondary)!important}
+#tab-tarifas small {font-size:14px}
+#tab-tarifas form>div {flex-wrap:wrap}
+#docsModal {margin:auto;border:0;border-radius:18px;color:var(--ink);max-width:96vw}
+#docsModal::backdrop {background:#081f2db5;backdrop-filter:blur(3px)}
+#docsModal .modal-card {width:min(890px,95vw)!important;max-width:95vw!important;max-height:92dvh}
+#docsTitle {margin:0 0 18px;padding-right:90px}
+.close-file {float:right;position:sticky;top:0;background:var(--secondary);color:white;z-index:2}
+.document-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.record-field,.record-grid {min-width:0}
+.record-field input,.record-field select {min-width:0;width:100%;min-height:40px}
+.review {display:grid;gap:14px;margin-top:18px}
+.review h3 {padding-top:16px;border-top:1px solid var(--border-color)}
+#reviewMessage {display:block;width:100%;margin-top:6px}
+#tab-mapa>div:first-child,#tab-usuarios .card-box>div:first-child {flex-wrap:wrap}
+@media(min-width:1100px){
+  .metrics-row {grid-template-columns:repeat(5,minmax(0,1fr))}
+  .content-grid {grid-template-columns:minmax(0,1.7fr) minmax(275px,1fr)}
+}
+@media(max-width:1099px){
+  .content-grid {grid-template-columns:minmax(0,1fr)}
+  .worklist {grid-template-columns:1fr}
+  .worklist button {padding:9px 14px}
+  .data-table {min-width:760px}
+}
+@media(max-width:800px){
+  .main-content {padding:16px 12px 38px;gap:16px}
+  .header-bar {align-items:flex-start}
+  .nav-item {font-size:13px}
+  .metric-card:last-child {grid-column:1/-1}
+  .metric-card {padding:12px}
+  .metric-header {flex-wrap:wrap}
+  .metric-sub {font-size:12px}
+  .document-grid,.record-grid {grid-template-columns:minmax(0,1fr)!important}
+  .driver-tools>* {flex:1 1 auto}
+  #tab-conductores table,#tab-conductores tbody,#tab-conductores tr,#tab-conductores td {display:block;min-width:0;width:100%}
+  #tab-conductores thead {display:none}
+  #tab-conductores tr {padding:10px 0;border-bottom:1px solid var(--border-color)}
+  #tab-conductores td {border:0;padding:4px}
+  #tab-conductores td:nth-child(4):before {content:'Vencimiento · ';color:var(--text-muted)}
+  #tab-conductores td button {width:100%}
+  #tab-tarifas form>div:first-child {grid-template-columns:minmax(0,1fr)!important}
+  .chart-container {gap:4px}
+}

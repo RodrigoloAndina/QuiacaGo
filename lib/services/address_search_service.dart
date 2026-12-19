@@ -35,8 +35,19 @@ class PlaceSuggestion {
 
 class AddressSearchService {
   static const currentLocationLabel = 'Ubicación actual';
-  static const pickupPinLabel = 'Punto de recogida indicado en el mapa';
+  static const pickupPinLabel = 'Inicio de viaje indicado en el mapa';
+  static const _legacyPickupPinLabel = 'Punto de recogida indicado en el mapa';
   static const destinationPinLabel = 'Punto de destino indicado en el mapa';
+
+  static String pickupLabel(String address) =>
+      address == _legacyPickupPinLabel ? pickupPinLabel : address;
+  static bool isPlaceholder(String address) => const {
+        currentLocationLabel,
+        pickupPinLabel,
+        _legacyPickupPinLabel,
+        destinationPinLabel,
+      }.contains(address.trim());
+
   static const _searchTtl = Duration(minutes: 10);
   static const _locationTtl = Duration(minutes: 30);
   static const _localCatalogTtl = Duration(minutes: 5);
@@ -46,10 +57,51 @@ class AddressSearchService {
       <String, _TimedValue<({LatLng point, String? address})>>{};
   static final _reverseCache = <String, _TimedValue<String?>>{};
   static _TimedValue<List<PlaceSuggestion>>? _localCatalog;
+  static _TimedValue<List<Map<String, dynamic>>>? _publicCatalog;
   static String? _localCatalogUserId;
 
-  static String _normalized(String value) =>
-      value.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+  static String _normalized(String value) => value
+      .trim()
+      .toLowerCase()
+      .replaceAll('á', 'a')
+      .replaceAll('é', 'e')
+      .replaceAll('í', 'i')
+      .replaceAll('ó', 'o')
+      .replaceAll(RegExp('[úü]'), 'u')
+      .replaceAll(RegExp(r'\s+'), ' ');
+
+  static void invalidateLocalCatalog() {
+    _localCatalog = null;
+  }
+
+  static Future<List<Map<String, dynamic>>> _publicPlaces() async {
+    final cached = _publicCatalog;
+    if (cached != null &&
+        DateTime.now().difference(cached.createdAt) < cached.ttl) {
+      return cached.value;
+    }
+    final rows = <Map<String, dynamic>>[];
+    const pageSize = 500;
+    try {
+      while (true) {
+        final page = await SupabaseService()
+            .client
+            .from('public_location_catalog')
+            .select('id,name,address,aliases,category,latitude,longitude')
+            .eq('enabled', true)
+            .order('priority', ascending: false)
+            .order('id')
+            .range(rows.length, rows.length + pageSize - 1)
+            .timeout(const Duration(seconds: 5));
+        rows.addAll(page);
+        if (page.length < pageSize) break;
+      }
+      _publicCatalog = _TimedValue(rows, const Duration(hours: 1));
+    } catch (_) {
+      return cached?.value ?? rows;
+    }
+    return rows;
+  }
 
   static Future<List<PlaceSuggestion>> localSuggestions(String query) async {
     final client = SupabaseService().client;
@@ -65,26 +117,17 @@ class AddressSearchService {
         _localCatalogUserId = user.id;
       }
       try {
-        List<dynamic> publicRows = const [];
+        final publicRows = await _publicPlaces();
         List<dynamic> savedRows = const [];
         List<dynamic> tripRows = const [];
-        try {
-          publicRows = await client
-              .from('public_location_catalog')
-              .select(
-                  'id,name,address,aliases,category,latitude,longitude,priority')
-              .eq('enabled', true)
-              .order('priority', ascending: false)
-              .limit(500);
-        } catch (_) {
-          // El catálogo se activa al aplicar la migración de producción.
-        }
         try {
           savedRows = await client
               .from('passenger_saved_places')
               .select('id,label,address,latitude,longitude')
+              .eq('passenger_id', user.id)
               .order('created_at', ascending: false)
-              .limit(50);
+              .limit(50)
+              .timeout(const Duration(seconds: 4));
         } catch (_) {}
         try {
           tripRows = await client
@@ -93,16 +136,20 @@ class AddressSearchService {
                   'pickup_address,pickup_lat,pickup_lng,destination_address,destination_lat,destination_lng')
               .eq('passenger_id', user.id)
               .order('created_at', ascending: false)
-              .limit(50);
+              .limit(50)
+              .timeout(const Duration(seconds: 4));
         } catch (_) {}
         final results = <PlaceSuggestion>[];
         final seen = <String>{};
         void add(String id, String name, String address, num? lat, num? lng,
             {String? searchText}) {
-          if (lat == null || lng == null || address.trim().length < 3) return;
+          if (lat == null ||
+              lng == null ||
+              address.trim().isEmpty ||
+              (id.startsWith('recent:') && isPlaceholder(address))) return;
           final key =
               '${_normalized(address)}|${lat.toStringAsFixed(4)},${lng.toStringAsFixed(4)}';
-          if (!seen.add(key)) return;
+          if (!id.startsWith('saved:') && !seen.add(key)) return;
           results.add(PlaceSuggestion(
             id: id,
             name: name,
@@ -112,13 +159,12 @@ class AddressSearchService {
           ));
         }
 
-        for (final raw in publicRows) {
-          final row = Map<String, dynamic>.from(raw as Map);
+        for (final row in publicRows) {
           final aliases = (row['aliases'] as List?)?.join(' ') ?? '';
           add(
               'public:${row['id']}',
               row['name']?.toString() ?? 'Punto público',
-              row['address']?.toString() ?? '',
+              _publicAddress(row),
               row['latitude'] as num?,
               row['longitude'] as num?,
               searchText: '${row['category'] ?? ''} $aliases');
@@ -137,7 +183,7 @@ class AddressSearchService {
           final row = Map<String, dynamic>.from(raw as Map);
           add(
               'recent:p:${index++}',
-              'Recogida reciente',
+              'Inicio de viaje reciente',
               row['pickup_address']?.toString() ?? '',
               row['pickup_lat'] as num?,
               row['pickup_lng'] as num?);
@@ -148,6 +194,8 @@ class AddressSearchService {
               row['destination_lat'] as num?,
               row['destination_lng'] as num?);
         }
+        if (client.auth.currentUser?.id != user.id ||
+            _localCatalogUserId != user.id) return const [];
         catalog = _TimedValue(results, _localCatalogTtl);
         _localCatalog = catalog;
       } catch (_) {
@@ -155,14 +203,25 @@ class AddressSearchService {
       }
     }
     final words = _normalized(query).split(' ');
-    return catalog.value
-        .where((place) {
-          final candidate = _normalized(
-              '${place.name} ${place.address} ${place.searchText ?? ''}');
-          return words.every(candidate.contains);
-        })
-        .take(6)
-        .toList();
+    final matches = catalog.value.where((place) {
+      final candidate = _normalized(
+          '${place.name} ${place.address} ${place.searchText ?? ''}');
+      return words.every(candidate.contains);
+    }).toList();
+    final term = _normalized(query);
+    final exact = matches.where((place) => _normalized(place.name) == term);
+    return [
+      ...exact,
+      ...matches.where((place) => _normalized(place.name) != term)
+    ].take(6).toList();
+  }
+
+  static String _publicAddress(Map<String, dynamic> row) {
+    final name = row['name'].toString().trim();
+    final address = row['address'].toString().trim();
+    return _normalized(address).contains(_normalized(name))
+        ? address
+        : '$name, $address';
   }
 
   static T? _cached<T>(Map<String, _TimedValue<T>> cache, String key) {

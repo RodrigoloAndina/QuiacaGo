@@ -6,21 +6,36 @@ import 'package:quiaca_go_conductor/services/auth_service.dart';
 
 void main() {
   group('TariffService', () {
-    test('aplica tarifa diurna entre las 06 y las 22', () {
-      expect(TariffService.calcularPrecio(dateTime: DateTime(2026, 8, 25, 12)),
-          2500);
+    test('aplica tarifa general de lunes a sábado desde las 05:00', () {
+      for (final date in [
+        DateTime(2026, 12, 14, 5),
+        DateTime(2026, 12, 19, 23, 59)
+      ]) {
+        expect(TariffService.calcularPrecio(dateTime: date), 3000);
+      }
     });
 
-    test('mantiene tarifa diurna durante la noche', () {
-      expect(TariffService.calcularPrecio(dateTime: DateTime(2026, 8, 25, 22)),
-          2500);
+    test('aplica tarifa especial desde medianoche hasta las 04:59', () {
+      for (final date in [
+        DateTime(2026, 12, 14),
+        DateTime(2026, 12, 14, 4, 59)
+      ]) {
+        expect(TariffService.calcularPrecio(dateTime: date), 3500);
+      }
     });
 
-    test('mantiene tarifa diurna en feriados', () {
+    test('aplica tarifa especial los domingos y feriados', () {
+      for (final date in [
+        DateTime(2026, 12, 20, 12),
+        DateTime(2026, 12, 25, 12),
+        DateTime(2027, 4, 27, 12)
+      ]) {
+        expect(TariffService.calcularPrecio(dateTime: date), 3500);
+      }
       expect(
           TariffService.calcularPrecio(
-              dateTime: DateTime(2026, 8, 25, 12), esFeriado: true),
-          2500);
+              dateTime: DateTime(2026, 12, 14, 12), esFeriado: true),
+          3500);
     });
   });
 

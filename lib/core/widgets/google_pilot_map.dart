@@ -358,7 +358,11 @@ window.startPilot = async function () {
       let showedDriver = false;
       let selectingPoint = false;
       const publishCenter = () => send('point', map.getCenter().toJSON());
-      map.addListener('click', event => { if (selectingPoint) map.panTo(event.latLng); });
+      map.addListener('click', event => {
+        if (!selectingPoint) return;
+        map.setCenter(event.latLng);
+        publishCenter();
+      });
       map.addListener('idle', () => { if (selectingPoint) publishCenter(); });
       window.updatePilotPoints = ({points: updated, labels, recenter, selectAtCenter}) => {
         const coordinates = updated.map(p => ({lat:p.latitude, lng:p.longitude}));
@@ -377,7 +381,7 @@ window.startPilot = async function () {
         }
         const addedStop = markers.length === 1 && coordinates.length > 1;
         const names = labels?.length ? labels :
-          coordinates.length === 3 ? ['C','R','D'] : ['R','D'];
+          coordinates.length === 3 ? ['C','I','D'] : ['I','D'];
         const addedDriver = !showedDriver && names.includes('C');
         showedDriver = names.includes('C');
         coordinates.forEach((point, i) => {
@@ -385,7 +389,7 @@ window.startPilot = async function () {
           if (!markers[i]) markers[i] = new google.maps.Marker({map});
           markers[i].setPosition(point);
           const label = names[i];
-          const color = ({C:brand.driver, U:brand.user, R:brand.pickup})[label] || brand.route;
+          const color = ({C:brand.driver, U:brand.user, I:brand.pickup})[label] || brand.route;
           let rotation = 0;
           if (label === 'C' && previous) {
             const fromLat = previous.lat() * Math.PI / 180;

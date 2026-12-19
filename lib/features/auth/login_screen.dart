@@ -42,22 +42,10 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final auth = AuthService();
       await auth.signIn(identifier: phone, password: password);
-      var data = await auth.currentProfile();
-
-      if (data?['role'] == 'driver') {
-        try {
-          await auth.refreshDriverCompliance();
-          data = await auth.currentProfile();
-        } catch (_) {
-          // El servidor volverá a validar obligatoriamente al conectarse.
-        }
-      }
+      final data = await auth.currentProfile();
 
       if (!mounted) return;
-      setState(() => _isLoading = false);
-
       if (data == null) {
-        // Usuario NO registrado
         setState(() => _errorMessage =
             'No encontramos tu perfil. Contactá a soporte para revisar tu registro.');
         return;
@@ -65,6 +53,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (data['role'] != 'driver') {
         await auth.logout();
+        if (!mounted) return;
         setState(
             () => _errorMessage = 'Esta cuenta no pertenece a un conductor.');
         return;
@@ -89,6 +78,8 @@ class _LoginScreenState extends State<LoginScreen> {
         // El archivo queda guardado para reintentar en el próximo ingreso.
       }
 
+      final operational = await auth.refreshDriverCompliance();
+      if (!mounted) return;
       // Guardar datos reales en DriverSessionService
       DriverSessionService().setSession(
         id: data['id']?.toString() ?? 'driver_${data['phone']}',
@@ -100,37 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
         approvedUntil: data['approved_until']?.toString(),
       );
 
-      // Verificar si fue APROBADO y si NINGUNO de sus documentos o habilitación venció
-      final bool isApproved = data['is_approved'] == true;
-      String? motivoVencimiento;
-      final now = DateTime.now();
-
-      if (data['approved_until'] != null) {
-        final d = DateTime.tryParse(data['approved_until'].toString());
-        if (d != null && d.isBefore(now)) {
-          motivoVencimiento = 'Permiso Municipal vencido';
-        }
-      }
-      if (data['licencia_expiration'] != null) {
-        final d = DateTime.tryParse(data['licencia_expiration'].toString());
-        if (d != null && d.isBefore(now)) {
-          motivoVencimiento = 'Licencia vencida';
-        }
-      }
-      if (data['vtv_expiration'] != null) {
-        final d = DateTime.tryParse(data['vtv_expiration'].toString());
-        if (d != null && d.isBefore(now)) {
-          motivoVencimiento = 'Revisión RTO/VTV vencida';
-        }
-      }
-      if (data['seguro_expiration'] != null) {
-        final d = DateTime.tryParse(data['seguro_expiration'].toString());
-        if (d != null && d.isBefore(now)) {
-          motivoVencimiento = 'Póliza de Seguro vencida';
-        }
-      }
-
-      if (isApproved && motivoVencimiento == null) {
+      if (operational) {
         context.go('/home');
       } else {
         context.go('/cuenta-pendiente');
@@ -154,6 +115,8 @@ class _LoginScreenState extends State<LoginScreen> {
           _errorMessage = 'Correo o contraseña incorrectos, o no hay conexión.';
         });
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 

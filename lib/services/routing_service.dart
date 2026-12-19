@@ -108,7 +108,7 @@ class RoutingService {
     };
     return switch (type) {
       'depart' => 'Comenzá$road',
-      'arrive' => 'Llegaste al punto de recogida',
+      'arrive' => 'Llegaste al punto de inicio del viaje',
       'roundabout' || 'rotary' => 'Entrá a la rotonda$road',
       'merge' => 'Incorporate$road',
       'fork' => 'Mantenete $direction$road',

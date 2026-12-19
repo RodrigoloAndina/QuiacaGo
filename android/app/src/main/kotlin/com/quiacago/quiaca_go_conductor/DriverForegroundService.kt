@@ -399,9 +399,7 @@ class DriverForegroundService : Service(), LocationListener {
         val text = "$pickup → $destination · \$${fare.toInt()}"
         val notification = NotificationCompat.Builder(this, OFFER_CHANNEL)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Nueva solicitud de viaje")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .withReadableTripText(this, "Nueva solicitud de viaje", text)
             .setContentIntent(appPendingIntent())
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)

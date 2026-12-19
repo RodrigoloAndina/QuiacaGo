@@ -139,12 +139,12 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
             height: 220,
             child: GooglePilotMap(
               points: [if (driver != null) driver, _pickup, _destination],
-              labels: [if (driver != null) 'C', 'R', 'D'],
+              labels: [if (driver != null) 'C', 'I', 'D'],
               showRoute: false,
             ),
           ),
         ),
-        const Text('C: chofer · R: recogida · D: destino'),
+        const Text('C: chofer · I: inicio de viaje · D: destino'),
       ]);
     }
     if (driver == null) {
@@ -366,7 +366,7 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                       SizedBox(width: 6),
                       Text('Solicitud de viaje',
                           style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: BrandColors.primaryPressed,
                               letterSpacing: 1.0)),
@@ -456,17 +456,17 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('Recogida',
+                                const Text('Inicio de viaje',
                                     style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.outline)),
+                                        color: AppColors.textSecondary)),
                                 Text(
                                     trip.pickupAddress.trim().isEmpty
                                         ? AddressSearchService.pickupPinLabel
                                         : trip.pickupAddress.trim(),
                                     style: const TextStyle(
-                                        fontSize: 14,
+                                        fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.textPrimary)),
                               ],
@@ -488,16 +488,16 @@ class _NuevoPedidoModalState extends State<NuevoPedidoModal> {
                               children: [
                                 const Text('Destino',
                                     style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: 14,
                                         fontWeight: FontWeight.w700,
-                                        color: AppColors.outline)),
+                                        color: AppColors.textSecondary)),
                                 Text(
                                     trip.destinationAddress.trim().isEmpty
                                         ? AddressSearchService
                                             .destinationPinLabel
                                         : trip.destinationAddress.trim(),
                                     style: const TextStyle(
-                                        fontSize: 14,
+                                        fontSize: 16,
                                         fontWeight: FontWeight.bold,
                                         color: AppColors.textPrimary)),
                               ],

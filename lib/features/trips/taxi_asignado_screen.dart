@@ -39,7 +39,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
   DateTime? _lastRouteRefreshAt;
   List<NavigationStep> _navigationSteps = [];
   double _secondsPerMeter = 0;
-  String _nextInstruction = 'Seguí la ruta hacia la recogida';
+  String _nextInstruction = 'Seguí la ruta hacia el inicio del viaje';
   double _nextStepMeters = 0;
   double _remainingMeters = 0;
   double _remainingSeconds = 0;
@@ -58,7 +58,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
 
   String get _navigationInstruction {
     if (_nextStepMeters < 20 ||
-        _nextInstruction == 'Llegaste al punto de recogida') {
+        _nextInstruction == 'Llegaste al punto de inicio del viaje') {
       return _nextInstruction;
     }
     final distance = _nextStepMeters < 1000
@@ -176,7 +176,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
       _remainingMeters = route.distanceMeters;
       _remainingSeconds = route.durationSeconds;
       _nextInstruction =
-          nextStep?.instruction ?? 'Seguí la ruta hacia la recogida';
+          nextStep?.instruction ?? 'Seguí la ruta hacia el inicio del viaje';
       _nextStepMeters = nextStep?.distanceMeters ?? 0;
       _isLoadingRoute = false;
     });
@@ -213,8 +213,8 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
       }
       _nextInstruction = next?.instruction ??
           (remaining < 40
-              ? 'Llegaste al punto de recogida'
-              : 'Continuá hacia la recogida');
+              ? 'Llegaste al punto de inicio del viaje'
+              : 'Continuá hacia el inicio del viaje');
       _nextStepMeters = nextMeters;
     });
   }
@@ -279,7 +279,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
         _remainingSeconds = navigation?.durationSeconds ?? 0;
         _nextInstruction = _navigationSteps.isNotEmpty
             ? _navigationSteps.first.instruction
-            : 'Seguí la ruta hacia la recogida';
+            : 'Seguí la ruta hacia el inicio del viaje';
         _nextStepMeters = _navigationSteps.isNotEmpty
             ? _navigationSteps.first.distanceMeters
             : 0;
@@ -397,7 +397,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                           AppConstants.laQuiacaLat, AppConstants.laQuiacaLng),
                     if (_pasajeroPos.latitude != 0) _pasajeroPos,
                   ],
-                  labels: const ['C', 'R'],
+                  labels: const ['C', 'I'],
                   routePoints: _googleRouteFallback,
                   routeGeometry:
                       _googleRouteFallback == null ? _rutaPuntos : null,
@@ -704,7 +704,7 @@ class _TaxiAsignadoScreenState extends State<TaxiAsignadoScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
-                                'PUNTO DE RECOGIDA (GPS ACTIVO)',
+                                'INICIO DE VIAJE (GPS ACTIVO)',
                                 style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,

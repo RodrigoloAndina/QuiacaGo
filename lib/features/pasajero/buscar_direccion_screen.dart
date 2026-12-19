@@ -54,7 +54,7 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
   bool get _searchOnOpen =>
       widget.searchOnOpen && widget.initialAddress.trim().length >= 3;
 
-  Future<void> _search() async {
+  Future<void> _search({bool googleOnly = false}) async {
     final query = _address.text.trim();
     if (_loading || query.length < 3) return;
     FocusScope.of(context).unfocus();
@@ -65,8 +65,16 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
       _searchedAddress = null;
     });
     try {
-      final places = await AddressSearchService.search(query,
-          near: widget.near, autocomplete: true);
+      var places = googleOnly
+          ? <PlaceSuggestion>[]
+          : await AddressSearchService.localSuggestions(query);
+      if (!mounted ||
+          _address.text.trim() != query ||
+          ModalRoute.of(context)?.isCurrent != true) return;
+      if (places.isEmpty) {
+        places = await AddressSearchService.search(query,
+            near: widget.near, autocomplete: true);
+      }
       if (!mounted || _address.text.trim() != query) return;
       setState(() {
         _searchedAddress = query;
@@ -83,7 +91,7 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
   }
 
   Future<void> _confirmPlace(PlaceSuggestion place) async {
-    if (_searchedAddress == null) return;
+    if (_loading || _searchedAddress == null) return;
     if (place.point != null) {
       Navigator.pop(
           context, DireccionElegida(place.address, point: place.point));
@@ -91,7 +99,11 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
     }
     setState(() => _loading = true);
     final resolved = await AddressSearchService.resolvePlace(place.id);
-    if (!mounted) return;
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (_address.text.trim() != _searchedAddress) {
+      setState(() => _loading = false);
+      return;
+    }
     if (resolved != null) {
       Navigator.pop(
           context,
@@ -141,7 +153,8 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
     final valid = _address.text.trim().length >= 3;
     return Scaffold(
       appBar: AppBar(
-          title: Text(widget.isPickup ? 'Buscar recogida' : 'Buscar destino')),
+          title: Text(
+              widget.isPickup ? 'Buscar inicio de viaje' : 'Buscar destino')),
       body: ResponsiveFormBody(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -152,7 +165,7 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
                 child: ListTile(
                   dense: true,
                   leading: const Icon(LucideIcons.locateFixed),
-                  title: const Text('Te recogemos en'),
+                  title: const Text('Inicio de viaje'),
                   subtitle: Text(widget.pickupAddress!),
                 ),
               ),
@@ -179,13 +192,11 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
             FilledButton.icon(
               onPressed: valid && !_loading ? _search : null,
               icon: const Icon(LucideIcons.search),
-              label: const Text('Buscar en Google Maps'),
+              label: const Text('Buscar dirección'),
             ),
             OutlinedButton.icon(
-              onPressed: valid || widget.isPickup
-                  ? () => Navigator.pop(
-                      context, DireccionElegida(_address.text.trim()))
-                  : null,
+              onPressed: () => Navigator.pop(
+                  context, DireccionElegida(_address.text.trim())),
               icon: const Icon(LucideIcons.mapPin),
               label: const Text('Marcar punto en el mapa'),
             ),
@@ -193,8 +204,11 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
             if (_message != null) Text(_message!),
             if (_places.isNotEmpty) ...[
               const SizedBox(height: 16),
-              const Text('Google Maps',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
+              Text(
+                  _places.first.point == null
+                      ? 'Google Maps'
+                      : 'Lugares y direcciones locales',
+                  style: const TextStyle(fontWeight: FontWeight.bold)),
               for (final place in _places)
                 ListTile(
                   title: Text(place.name),
@@ -205,6 +219,11 @@ class _BuscarDireccionScreenState extends State<BuscarDireccionScreen> {
                     icon: const Icon(LucideIcons.arrowUpLeft),
                   ),
                   onTap: () => _confirmPlace(place),
+                ),
+              if (_places.first.point != null)
+                TextButton(
+                  onPressed: _loading ? null : () => _search(googleOnly: true),
+                  child: const Text('Buscar más en Google Maps'),
                 ),
             ],
           ],
@@ -255,10 +274,10 @@ class _ConfirmarPinScreenState extends State<ConfirmarPinScreen> {
                       ? null
                       : () => Navigator.pop(
                             context,
-                            DireccionElegida('', point: _point),
+                            DireccionElegida(widget.title, point: _point),
                           ),
                   child: Text(widget.isPickup
-                      ? 'Confirmar recogida'
+                      ? 'Confirmar inicio de viaje'
                       : 'Confirmar destino'),
                 ),
               ],

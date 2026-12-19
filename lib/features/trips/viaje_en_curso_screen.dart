@@ -32,6 +32,7 @@ class ViajeEnCursoScreen extends StatefulWidget {
 class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
   LatLng _conductorPos = const LatLng(0, 0);
   LatLng _destinoPos = const LatLng(0, 0);
+  List<LatLng>? _routeEndpoints;
   List<LatLng> _rutaPuntos = [];
   bool _isLoadingRoute = true;
   bool _finishing = false;
@@ -74,6 +75,7 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
       setState(() {
         _conductorPos = posGps;
         _destinoPos = destinoReal;
+        _routeEndpoints = [posGps, destinoReal];
         _rutaPuntos = puntos;
         _isLoadingRoute = false;
       });
@@ -197,6 +199,8 @@ class _ViajeEnCursoScreenState extends State<ViajeEnCursoScreen> {
                     if (_destinoPos.latitude != 0) _destinoPos,
                   ],
                   labels: const ['C', 'D'],
+                  routePoints: _routeEndpoints,
+                  showRoute: _routeEndpoints != null,
                 ))
           else
             FlutterMap(

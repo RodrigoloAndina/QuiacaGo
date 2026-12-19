@@ -22,17 +22,16 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _resolveSession() async {
     Map<String, dynamic>? profile;
+    var operational = false;
     try {
       profile = await AuthService().currentProfile();
       if (profile?['role'] == 'driver') {
-        await AuthService().refreshDriverCompliance();
-        profile = await AuthService().currentProfile();
+        operational = await AuthService().refreshDriverCompliance();
       }
     } catch (_) {
-      if (AuthService().hasSession && await DriverSessionService().restore()) {
-        if (mounted) context.go('/home');
-        return;
-      }
+      if (mounted)
+        context.go(AuthService().hasSession ? '/cuenta-pendiente' : '/login');
+      return;
     }
     if (!mounted) return;
     if (profile?['role'] == 'driver') {
@@ -50,14 +49,7 @@ class _SplashScreenState extends State<SplashScreen> {
         taxiNumber: profile['taxi_number']?.toString() ?? '',
         approvedUntil: profile['approved_until']?.toString(),
       );
-      final approvedUntil =
-          DateTime.tryParse(profile['approved_until']?.toString() ?? '');
-      final enabled = profile['is_approved'] == true &&
-          (approvedUntil == null || approvedUntil.isAfter(DateTime.now()));
-      context.go(enabled ? '/home' : '/cuenta-pendiente');
-    } else if (AuthService().hasSession &&
-        await DriverSessionService().restore()) {
-      if (mounted) context.go('/home');
+      context.go(operational ? '/home' : '/cuenta-pendiente');
     } else {
       context.go('/login');
     }

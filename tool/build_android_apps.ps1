@@ -1,7 +1,7 @@
 param(
     [ValidateSet('beta', 'production')]
     [string]$Channel = 'beta',
-    [switch]$NativeGoogleMaps,
+    [switch]$NativeGoogleMaps = $true,
     [string]$RoutingUrl = $env:QUIACAGO_ROUTING_URL
 )
 
@@ -38,8 +38,17 @@ try {
             throw 'Falta GOOGLE_MAPS_ANDROID_KEY o android/maps.properties para el mapa nativo.'
         }
         $defines += '--dart-define=NATIVE_GOOGLE_MAPS=true'
+    } else {
+        $defines += '--dart-define=NATIVE_GOOGLE_MAPS=false'
     }
-    if ($RoutingUrl) { $defines += "--dart-define=ROUTING_URL=$RoutingUrl" }
+    if ($RoutingUrl) {
+        & "$PSScriptRoot/Test-RegionalRouting.ps1" -RoutingUrl $RoutingUrl
+        $defines += "--dart-define=ROUTING_URL=$($RoutingUrl.TrimEnd('/'))"
+    } elseif ($Channel -eq 'production') {
+        throw 'Falta QUIACAGO_ROUTING_URL para las rutas de producción.'
+    } else {
+        Write-Warning 'Beta sin servidor regional. Usará OSRM de demostración.'
+    }
 
     Invoke-Flutter pub get
     Invoke-Flutter analyze

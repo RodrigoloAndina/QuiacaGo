@@ -25,7 +25,7 @@ def dartDefines = (project.findProperty('dart-defines') ?: '').split(',').findAl
     def separator = define.indexOf('=')
     separator < 0 ? [(define): 'true'] : [(define.substring(0, separator)): define.substring(separator + 1)]
 }
-def useNativeMaps = dartDefines['NATIVE_GOOGLE_MAPS'] == 'true'
+def useNativeMaps = dartDefines['NATIVE_GOOGLE_MAPS'] != 'false'
 if (useNativeMaps && !mapsAndroidKey.trim()) {
     throw new GradleException('Falta GOOGLE_MAPS_ANDROID_KEY para activar el mapa nativo.')
 }

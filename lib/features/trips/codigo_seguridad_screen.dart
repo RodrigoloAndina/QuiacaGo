@@ -134,7 +134,7 @@ class _CodigoSeguridadScreenState extends State<CodigoSeguridadScreen> {
                         ? const LatLng(-22.1024, -65.5998)
                         : _posicionMapa
                   ],
-                  labels: const ['R'],
+                  labels: const ['I'],
                   showRoute: false,
                 ))
           else

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_colors.dart';
 import '../../services/account_service.dart';
+import '../../services/address_search_service.dart';
 import '../../services/auth_service.dart';
 import '../../services/supabase_service.dart';
 import '../../services/trip_service.dart';
@@ -127,6 +128,7 @@ class _CuentaPasajeroScreenState extends State<CuentaPasajeroScreen> {
         'latitude': trip.destinationLat,
         'longitude': trip.destinationLng,
       });
+      AddressSearchService.invalidateLocalCatalog();
       label.dispose();
       await _load();
     } catch (e) {
@@ -143,6 +145,7 @@ class _CuentaPasajeroScreenState extends State<CuentaPasajeroScreen> {
         .from('passenger_saved_places')
         .delete()
         .eq('id', id);
+    AddressSearchService.invalidateLocalCatalog();
     if (mounted) setState(() => _places.removeWhere((p) => p['id'] == id));
   }
 

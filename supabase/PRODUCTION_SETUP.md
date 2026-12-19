@@ -29,6 +29,27 @@ orden:
 23. `driver_approval_validity.sql`
 24. `single_start_code_flow.sql`
 25. `automatic_no_show.sql`
+26. `special_fares.sql`
+
+Para actualizar el panel en una base ya configurada, volvé a aplicar
+`driver_approval_validity.sql` después de las dependencias anteriores. Publicá
+la carpeta completa `admin_web` bajo `/admin/` con las fuentes y el ícono de
+`assets` como en `server.js`. Para la vista local usá `node server.js` y abrí
+`http://localhost:3000/admin/`.
+
+El alta habilita una cuenta de conductor registrada en la app. Verificá los
+cinco archivos del legajo antes de aprobar. La renovación se cuenta desde el
+momento de confirmar, por hasta 30 días y como máximo hasta el final del día
+del primer vencimiento de licencia, seguro o VTV/RTO en Jujuy. Revisá las
+aprobaciones antiguas sin fecha de fin antes de poner en servicio la nueva
+versión. La baja conserva el legajo y bloquea viajes nuevos. Las suspensiones
+temporales de cuenta se administran en Personas y soporte.
+
+`special_fares.sql` actualiza los importes a $3.000 y $3.500. La tarifa especial
+se aplica los domingos, los feriados y de 00:00 a 04:59 (hora de Jujuy).
+El calendario de `fare_settings.holiday_dates` incluye los feriados nacionales
+de fecha variable de 2026 y 2027. Actualizalo al publicarse cambios o un nuevo
+calendario. Los feriados de fecha fija se aplican todos los años.
 
 `public_location_catalog.sql` crea el catálogo compartido que la app consulta
 antes de Google Places. Cargar únicamente puntos públicos con coordenadas
@@ -63,12 +84,27 @@ huella SHA-1 de firma. Los paquetes beta son `com.quiacago.pasajero.beta` y
 `.beta` y la huella del certificado de firma de Google Play.
 
 Guardar `GOOGLE_MAPS_ANDROID_KEY=...` en `android/maps.properties` (ignorado
-por Git), o usar la variable de entorno del mismo nombre. Compilar con
-`--dart-define=NATIVE_GOOGLE_MAPS=true`. Las betas sin esa opción mantienen el
-mapa web. La clave del servidor sigue en Supabase y debe tener acceso a
+por Git), o usar la variable de entorno del mismo nombre. Android usa el mapa
+nativo por defecto. Para probar la beta web usar `-NativeGoogleMaps:$false`
+con `tool/build_android_apps.ps1`. La clave del servidor sigue en Supabase y debe tener acceso a
 Places API (New), Geocoding API v4 y Routes API.
 
-El último archivo es de solo lectura. Todas sus filas deben devolver `OK`.
+### Rutas regionales
+
+En un servidor Linux con Docker, desde la raíz del repositorio:
+
+```sh
+docker build --pull --no-cache -t quiacago-osrm tool/osrm
+docker run -d --name quiacago-osrm --restart unless-stopped -p 127.0.0.1:5000:5000 quiacago-osrm
+```
+
+Publicar el puerto local 5000 detrás de un proxy HTTPS con límites de solicitudes.
+Usar su URL base sin `/route/v1` en `QUIACAGO_ROUTING_URL` para las APK y en
+`routingUrl` de `android/production-release.json` para los AAB. Los scripts
+prueban una ruta en La Quiaca antes de compilar. Sin URL, la beta usa el
+servidor de demostración. El recorte usa la red argentina de
+[Geofabrik](https://download.geofabrik.de/south-america/argentina.html)
+con datos de [OpenStreetMap](https://www.openstreetmap.org/copyright).
 
 `operations_and_privacy.sql` debe ejecutarse después de `production_hardening.sql`
 porque utiliza `passenger_paid_at` y las funciones de pago protegidas.

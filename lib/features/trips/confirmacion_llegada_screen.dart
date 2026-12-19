@@ -186,7 +186,7 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                         ? const LatLng(-22.1024, -65.5998)
                         : _lugarEncuentro
                   ],
-                  labels: const ['R'],
+                  labels: const ['I'],
                   showRoute: false,
                 ))
           else
@@ -259,7 +259,7 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                               color: AppColors.statusPending, size: 18),
                           SizedBox(width: 8),
                           Text(
-                            'Esperando en el punto de recogida',
+                            'Esperando en el punto de inicio del viaje',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.bold,
@@ -273,7 +273,7 @@ class _ConfirmacionLlegadaScreenState extends State<ConfirmacionLlegadaScreen> {
                     const SizedBox(height: 16),
                     Text(
                       CurrentTripSession().currentTrip?.pickupAddress ??
-                          'Punto de recogida',
+                          'Inicio de viaje',
                       style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,

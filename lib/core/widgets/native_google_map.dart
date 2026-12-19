@@ -66,7 +66,18 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
       _move(_googlePoint(widget.points.first));
     } else if (widget.cameraRevision != oldWidget.cameraRevision &&
         widget.points.isNotEmpty) {
-      _move(_googlePoint(widget.points.first));
+      final target = _googlePoint(widget.points.first);
+      if (widget.selectAtCenter) {
+        final revision = widget.cameraRevision;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted ||
+              !widget.selectAtCenter ||
+              widget.cameraRevision != revision) return;
+          _centerSelection(target);
+        });
+      } else {
+        _move(target);
+      }
     } else if (!widget.selectAtCenter &&
         widget.points.length >= 2 &&
         (oldWidget.points.length < 2 ||
@@ -177,6 +188,12 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
     }
   }
 
+  void _centerSelection(maps.LatLng point) {
+    _cameraTarget = point;
+    widget.onPointChanged?.call(_latLng(point));
+    unawaited(_move(point));
+  }
+
   Future<void> _fitPoints() async {
     final points = widget.points.map(_googlePoint).toList();
     if (points.length < 2) return;
@@ -212,7 +229,7 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
     return maps.BitmapDescriptor.defaultMarkerWithHue(switch (label) {
       'C' => HSVColor.fromColor(BrandColors.accent).hue,
       'U' => HSVColor.fromColor(BrandColors.secondary).hue,
-      'R' => HSVColor.fromColor(BrandColors.success).hue,
+      'I' => HSVColor.fromColor(BrandColors.success).hue,
       _ => HSVColor.fromColor(BrandColors.primary).hue,
     });
   }
@@ -248,7 +265,9 @@ class _NativeGoogleMapState extends State<NativeGoogleMap> {
             _fitPoints();
           }
         },
-        onTap: isPlace ? _select : (widget.selectAtCenter ? _move : null),
+        onTap: isPlace
+            ? _select
+            : (widget.selectAtCenter ? _centerSelection : null),
         onCameraMove: widget.selectAtCenter
             ? (position) => _cameraTarget = position.target
             : null,

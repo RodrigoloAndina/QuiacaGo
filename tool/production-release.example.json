@@ -12,5 +12,5 @@
   "accountDeletionUrl": "https://REEMPLAZAR",
   "versionName": "1.0.0",
   "versionCode": 1,
-  "nativeGoogleMaps": false
+  "nativeGoogleMaps": true
 }

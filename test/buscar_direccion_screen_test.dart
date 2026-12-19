@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quiaca_go_conductor/features/pasajero/buscar_direccion_screen.dart';
 
 void main() {
-  testWidgets('el destino muestra la recogida GPS y enfoca la búsqueda',
+  testWidgets('el destino muestra el inicio por GPS y enfoca la búsqueda',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: BuscarDireccionScreen(
@@ -12,7 +12,7 @@ void main() {
       ),
     ));
 
-    expect(find.text('Te recogemos en'), findsOneWidget);
+    expect(find.text('Inicio de viaje'), findsOneWidget);
     expect(find.text('Ubicación actual'), findsOneWidget);
     expect(
         tester
@@ -22,7 +22,19 @@ void main() {
         isTrue);
   });
 
-  testWidgets('la recogida conserva la dirección al elegir el pin manual',
+  testWidgets(
+      'el destino se puede marcar en el mapa sin escribir una dirección',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: BuscarDireccionScreen(initialAddress: ''),
+    ));
+
+    final button = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, 'Marcar punto en el mapa'));
+    expect(button.onPressed, isNotNull);
+  });
+
+  testWidgets('el inicio conserva la dirección al elegir el pin manual',
       (tester) async {
     DireccionElegida? selected;
     await tester.pumpWidget(MaterialApp(
@@ -46,7 +58,7 @@ void main() {
     ));
     await tester.tap(find.text('Abrir'));
     await tester.pumpAndSettle();
-    expect(find.text('Buscar recogida'), findsOneWidget);
+    expect(find.text('Buscar inicio de viaje'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'Patricias Argentinas 185');
     await tester.tap(find.text('Marcar punto en el mapa'));
     await tester.pumpAndSettle();
